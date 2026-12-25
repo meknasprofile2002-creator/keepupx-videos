@@ -1,0 +1,70 @@
+@import "tailwindcss";
+
+@theme {
+  --color-*: initial;
+  --color-ink: #09090e;
+  --color-panel: #111119;
+  --color-raised: #191924;
+  --color-line: #282836;
+  --color-edge: #3d3d50;
+  --color-text: #ededf5;
+  --color-soft: #b4b4c8;
+  --color-mute: #8a8aa2;
+  --color-violet: #6d4df2;
+  --color-violet-lit: #a594ff;
+  --color-blue: #5b9bff;
+  --color-good: #56d3a4;
+  --color-warn: #f2b84b;
+  --color-bad: #ff7b8a;
+  --color-white: #fff;
+  --color-black: #000;
+  --color-transparent: transparent;
+
+  --font-sans: "Hanken Grotesk Variable", system-ui, sans-serif;
+  --font-poster: "Big Shoulders Variable", "Arial Narrow", sans-serif;
+  --font-script: "Courier Prime", ui-monospace, monospace;
+}
+
+@layer base {
+  html { background: var(--color-ink); color: var(--color-text); color-scheme: dark; scroll-behavior: smooth; }
+  body { font-family: var(--font-sans); font-size: 1rem; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+  h1, h2, h3 { text-wrap: balance; letter-spacing: -0.02em; line-height: 1.12; font-weight: 650; }
+  p { text-wrap: pretty; }
+  button:not(:disabled), [role="button"], summary { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--color-violet-lit); outline-offset: 2px; }
+  ::selection { background: var(--color-violet); color: #fff; }
+  dialog { margin: auto; color: inherit; }
+  dialog::backdrop { background: rgb(4 4 8 / 0.72); }
+}
+
+@utility field {
+  width: 100%;
+  background: var(--color-ink);
+  border: 1px solid var(--color-line);
+  border-radius: 8px;
+  padding: 0.6rem 0.75rem;
+  color: var(--color-text);
+  transition: border-color 0.15s;
+  &::placeholder { color: var(--color-mute); }
+  &:hover { border-color: var(--color-edge); }
+  &:focus { outline: none; border-color: var(--color-violet-lit); box-shadow: 0 0 0 1px var(--color-violet-lit); }
+}
+@utility panel {
+  background: var(--color-panel);
+  border: 1px solid var(--color-line);
+  border-radius: 12px;
+}
+
+@keyframes drift { from { transform: translateY(0); } to { transform: translateY(-50%); } }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+@keyframes blink { 50% { opacity: 0.25; } }
+.drift { animation: drift 70s linear infinite; }
+.drift-back { animation: drift 85s linear infinite reverse; }
+.rise { animation: rise 0.35s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.rec { animation: blink 1.2s ease-in-out infinite; }
+dialog[open] { animation: rise 0.2s ease-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, ::before, ::after { animation: none !important; transition: none !important; }
+}
