@@ -3,7 +3,7 @@
 import json,os,sys,random,re,subprocess as sp
 import numpy as np
 H=os.path.dirname(os.path.abspath(__file__));S=json.load(open(sys.argv[1]));W=os.path.abspath(sys.argv[2]);O=os.path.abspath(sys.argv[3]);os.makedirs(W+'/shots',exist_ok=True)
-KIND=dict(hand=('CLOSE HANDS','CLOSE',2),thumb=('THUMBS UP','UP',2),finger=('3 FINGERS','TAP',3),sh=('SHOULDERS UP','UP',2),brow=('RAISE BROWS','UP',2),snap=('SNAP FINGERS','SNAP',2))
+KIND=dict(hand=('CLOSE HANDS','CLOSE',2),thumb=('THUMBS UP','UP',2),finger=('3 FINGERS','TAP',3),sh=('SHOULDERS UP','UP',2),brow=('RAISE BROWS','UP',2),snap=('SNAP FINGERS','SNAP',2),mix=('NO MIX-UPS!','GO',2))
 g=S['game'];seed=int(S['seed']);R=random.Random(seed);D=dict(game=g,seed=seed,n=seed,theme=S.get('theme',seed%4),sc=S.get('scene','bed'),rounds=[],hook=['',''])
 if g=='rhythm':
     k=S['kind'];ti,vb,L=KIND[k];D.update(hook=S['hook'],only=S['only'],vb=vb)
@@ -12,24 +12,31 @@ if g=='rhythm':
     assert ok(D['only'],20),'only : MAJUSCULES, 20 caracteres max'
     E1=['0...1...','0.1.0...','1.0.1...','0...0.1.','1...1.0.'];E2=['0.1.0.1.','b...0.1.','0.1.b...','1.1.0.0.','1.0.b...'];E3=['0.1.b.b.','0.1.0.1.','b.0.b.1.','0.0.1.1.','1.0.1.b.','010...b.','101...b.']
     P=['..'+R.choice(E1)+R.choice('01')+'.b.','....'+R.choice(E2)+'0.1.b.b.','....'+''.join(R.sample(E3,2))+'0.1.b.b.']
-    for i,(s,e,p) in enumerate(zip((3,8,14),(8,14,21.5),P)):
+    for i,(s,e,p) in enumerate(zip((0,5,11),(5,11,18.5),P)):
         b=(e-s)/(len(p)/2);no=[];pr=-1
         for j,c in enumerate(p):
             if c=='.':continue
+            if k=='mix' and c=='b': c=R.choice('01')
             t=s+j/2*b;ls=list(range(L)) if c=='b' or k=='brow' else [int(c)] if L==2 else [R.choice([x for x in range(3) if x!=pr])]
             if k=='brow' and no and t-no[-1][0]<.5: continue
             pr=ls[0];no.append([round(t,4),ls])
-        D['rounds'].append(dict(start=s,end=e,b=b,lv=['EASY','MEDIUM','HARD'][i],title=ti,sub=['WHEN A STAR LANDS','A LITTLE FASTER','LAST LEVEL!'][i],kind=[k]*L,notes=no))
-    D.update(out=21.5,end=24.5);T=(0,1.6,5,10.5,16,19,23)
+        D['rounds'].append(dict(start=s,end=e,b=b,lv=['EASY','MEDIUM','HARD'][i],title=ti,sub=['WHEN A STAR LANDS','A LITTLE FASTER','LAST LEVEL!'][i],kind=['clap','thumb'] if k=='mix' else [k]*L,labs=['CLAP','THUMB'] if k=='mix' else None,notes=no))
+    D.update(out=18.5,end=21);T=(0,.75,1.8,3,7,13,17,20)
 elif g=='count':
     n=S['n'];assert 2<=n[0]<=8 and 4<=n[1]<=13 and 10<=n[2]<=24,'n : [2-8, 4-13, 10-24]'
-    D.update(out=16.3,end=19.5,lv=[dict(s=1.6,rev=5.2,e=6.2,c=3,r=3,n=n[0]),dict(s=6.2,rev=9.8,e=10.8,c=4,r=4,n=n[1]),dict(s=10.8,rev=None,e=16.3,c=5,r=6,n=n[2])]);T=(0,1,3,5.9,8,13,18)
+    D.update(out=15,end=18,lv=[dict(s=.9,rev=4,e=4.9,c=3,r=3,n=n[0]),dict(s=4.9,rev=8.5,e=9.5,c=4,r=4,n=n[1]),dict(s=9.5,rev=None,e=15,c=5,r=6,n=n[2])]);T=(0,.7,2,4.7,7,12,17)
 elif g=='code':
     C=S['codes'];assert [len(c) for c in C]==[3,4,5] and all(x in(0,1,2) for c in C for x in c) and all(a!=b for c in C for a,b in zip(c,c[1:])),'codes : longueurs 3,4,5 ; valeurs 0-2 ; jamais deux fois de suite le meme doigt'
-    t=1.6;B=.55;LV=[]
+    t=.9;B=.55;LV=[]
     for c in C:
         m=len(c);w=[round(t+.5+i*B,3) for i in range(m)];y=t+.5+m*B+.15;tu=[round(y+.35+i*B,3) for i in range(m)];rev=round(y+.35+m*B,3);e=round(rev+.85,3);LV.append(dict(s=round(t,3),code=c,watch=w,turn0=round(y,3),turn=tu,rev=rev,e=e));t=e
     D.update(out=round(t,3),end=round(t+3.1,3),lv=LV,B=B);T=(0,1.2,2.2,4.6,6,14.2,21)
+elif g=='beat':
+    C=S['grid'];assert len(C)==4 and all(len(c)==8 and set(c)<={0,1,2} for c in C),'grid : 4 manches de 8 gestes ; 0 poing, 1 main, 2 pouce'
+    t=0;LV=[]
+    for i,c in enumerate(C):
+        b=60/(100,122,146,172)[i];m=1 if i==0 else 2;LV.append(dict(s=round(t,4),p=round(t+m*b,4),b=b,e=round(t+(m+8)*b,4),c=c));t=LV[-1]['e']
+    D.update(out=round(t,3),end=round((t+2.5)*60)/60,lv=LV);T=(0,.65,1.9,4,7,11,15,t+1.2)
 else: sys.exit('jeu inconnu : '+g)
 os.chdir(W);json.dump(D,open('d.json','w'));sp.run([sys.executable,H+'/sound.py'],check=True)
 N=int(D['end']*60);q=(N+3)//4;ps=[sp.Popen(['node',H+'/render.js','v',str(i*q),str(min(N,i*q+q)),f'p{i}.mp4']) for i in range(4)];assert not any(p.wait() for p in ps),'rendu rate'

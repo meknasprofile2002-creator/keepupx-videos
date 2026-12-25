@@ -21,10 +21,7 @@ def crack(): x=tt(.14);return nm(bp(np.repeat(R.standard_normal(len(x)//12+1),12
 if D['game']=='rhythm':
 
     put(boom(),0,.9);put(clap(),0,.45);put(crack(),0,.16)
-    for a in(.62,1.2): put(boom(),a,.6);put(clap(),a,.35);put(blip(300,900),a,.12)
-    put(whoosh(.75),1.25,.22)
-    for i in range(3): put(blip(520,520,.12),2+i/3,.22);put(stomp(),2+i/3,.6)
-    put(blip(500,1500,.2),3,.2);put(boom(),3,.6)
+    put(whoosh(.4),1.7,.15);put(clap(),2.1,.25)
     # percussions du corps, de plus en plus denses
     for q,r in enumerate(D['rounds']):
         b=r['b'];n=round((r['end']-r['start'])/b)
@@ -49,11 +46,22 @@ if D['game']=='rhythm':
     for a in(o+.35,o+.8,o+1.4): put(boom(),a,.4);put(blip(380,900),a,.13);put(clap(),a,.25)
     for i in range(3): put(heart(),o+1.6+i*.4,.4)
     put(whoosh(.45),D['end']-.45,.3)
+elif D['game']=='beat':
+    put(boom(),0,.7);put(clap(),0,.4)
+    for q,l in enumerate(D['lv']):
+        for k in range(round((l['e']-l['s'])/l['b'])):
+            a=l['s']+k*l['b'];j=k-round((l['p']-l['s'])/l['b']);put(stomp(),a,.5);put(snap(),a+l['b']/2,.08+.03*q)
+            if j<0: put(snap(),a,.35);continue
+            put(clap(),a,.22+.05*(j%4==3));put(wood((420,620,860)[l['c'][j]]),a,.42,-.4+.27*(j%4))
+        if q: put(whoosh(.3),l['s']-.3,.2);put(crack(),l['s'],.12);put(boom(),l['s'],.5)
+    o=D['out'];put(boom(),o,.7)
+    for i in range(110): u=R.beta(1.2,2.4)*1.9;put(clap(),o+.05+u,.07*(1-u/2.2)*R.uniform(.5,1),R.uniform(-.8,.8))
+    put(whoosh(.45),D['end']-.45,.3)
 else:
-    put(boom(),0,.8);put(clap(),0,.45);put(whoosh(.5),1.1,.25)
+    put(boom(),0,.8);put(clap(),0,.45);put(whoosh(.4),.5,.25)
     def step(a,g=.4): put(wood(700),a,g);put(clap(),a,g*.3)
     if D['game']=='count':
-        for a in np.arange(.2,1.5,.2): put(wood(660),a,.16,R.uniform(-.5,.5))
+        for a in np.arange(.2,.85,.2): put(wood(660),a,.16,R.uniform(-.5,.5))
         for q,l in enumerate(D['lv']):
             put(boom(),l['s'],.55);put(whoosh(.35),l['s']-.35,.25);end=l['rev'] or l['e'];a=l['s'];i=0
             while a<end-.05:
@@ -63,7 +71,7 @@ else:
                 put(clap(),l['rev'],.5);put(boom(),l['rev'],.4)
             else: put(boom(),end,.8);put(crack(),end,.2)
     else:
-        for i in range(5): step(i*.27,.25)
+        for i in range(3): step(i*.27,.25)
         for l in D['lv']:
             put(boom(),l['s'],.5);put(whoosh(.3),l['s']-.3,.2)
             for a in l['watch']: step(a,.6)

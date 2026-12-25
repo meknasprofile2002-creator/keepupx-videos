@@ -3,38 +3,55 @@
   "n": 19,
   "file": "19_count_thumbs.mp4",
   "made": "2026-12-24",
+  "posted": null,
+  "remade": "2026-12-25 : depart immediat"
+ },
+ {
+  "n": 22,
+  "file": "22_hands_on_beat.mp4",
+  "made": "2026-12-25",
+  "posted": null
+ },
+ {
+  "n": 21,
+  "file": "21_clap_or_thumb.mp4",
+  "made": "2026-12-25",
   "posted": null
  },
  {
   "n": 16,
   "file": "16_bed_3_fingers.mp4",
   "made": "2026-12-24",
-  "posted": null
- },
- {
-  "n": 13,
-  "file": "13_dont_blink.mp4",
-  "made": "2026-12-24",
-  "posted": null
+  "posted": null,
+  "remade": "2026-12-25 : depart immediat"
  },
  {
   "n": 20,
   "file": "20_finger_code.mp4",
   "made": "2026-12-24",
-  "posted": null
+  "posted": null,
+  "remade": "2026-12-25 : depart immediat"
  },
  {
   "n": 14,
   "file": "14_bed_hands.mp4",
   "made": "2026-12-24",
-  "posted": null
+  "posted": null,
+  "remade": "2026-12-25 : depart immediat"
  },
  {
-  "n": 18,
-  "file": "18_bed_eyebrows.mp4",
+  "n": 13,
+  "file": "13_dont_blink.mp4",
   "made": "2026-12-24",
   "posted": null,
-  "skip": "supprimee le 24/12 a la demande de l'utilisateur, ne pas publier"
+  "remade": "2026-12-25 : depart immediat"
+ },
+ {
+  "n": 15,
+  "file": "15_bed_thumbs.mp4",
+  "made": "2026-12-24",
+  "posted": null,
+  "remade": "2026-12-25 : depart immediat"
  },
  {
   "n": 17,
@@ -44,9 +61,10 @@
   "skip": "defi des epaules deja poste par l'utilisateur le 24/12 (ancienne version 46 s, meme legende), ne pas republier"
  },
  {
-  "n": 15,
-  "file": "15_bed_thumbs.mp4",
+  "n": 18,
+  "file": "18_bed_eyebrows.mp4",
   "made": "2026-12-24",
-  "posted": null
+  "posted": null,
+  "skip": "supprimee le 24/12 a la demande de l'utilisateur, ne pas publier"
  }
 ]

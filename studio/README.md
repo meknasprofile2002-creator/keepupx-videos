@@ -1,6 +1,6 @@
 # Studio KeepUpX
 
-`python3 studio/create.py spec.json /tmp/travail NN_nom.mp4` cree une video verticale (1080x1920, 60 i/s, 19 a 24 s) et la verifie. Code de sortie 0 = tout est bon. Toujours regarder `sheet.png` avant de publier.
+`python3 studio/create.py spec.json /tmp/travail NN_nom.mp4` cree une video verticale (1080x1920, 60 i/s, 18 a 24 s) et la verifie. Code de sortie 0 = tout est bon. Toujours regarder `sheet.png` avant de publier.
 
 Besoins : node + playwright (Chromium), ffmpeg, `pip install numpy scipy soundfile`.
 
@@ -14,5 +14,14 @@ Besoins : node + playwright (Chromium), ffmpeg, `pip install numpy scipy soundfi
 - `{"game":"rhythm","seed":21,"theme":1,"kind":"thumb","hook":["THUMBS","READY?"],"only":"STAY IN BED."}` ; kind : hand, thumb, finger, sh, snap (brow existe mais ne pas l'utiliser). hook : 2 lignes de 10 caracteres max.
 - `{"game":"count","seed":22,"theme":2,"n":[4,10,19]}` ; la derniere reponse n'est pas donnee dans la video.
 - `{"game":"code","seed":23,"theme":3,"codes":[[1,0,2],[2,1,2,0],[0,2,0,1,2]]}` ; 0 a 2 = doigts 1 a 3.
+
+- rhythm accepte aussi `"kind":"mix"` (clap a gauche, pouce a droite, jamais ensemble).
+- `{"game":"beat","seed":22,"theme":0,"grid":[[8 gestes],[8],[8],[8]]}` ; 0 poing, 1 main ouverte, 2 pouce. On copie le geste allume, de plus en plus vite.
+
+## Ce qui fait rester les gens (statistiques du 25/12/2026)
+- Le jeu commence des la premiere image, titre par-dessus ; premiere action avant 1 s.
+- 18 a 24 s ; mains et doigts d'abord (pieds et epaules : moins bonne retention).
+- Difficulte qui monte vite, question finale qui se repond par un chiffre, fin qui boucle sur le debut.
+- Repere a battre : 62 % encore la a 3 s (Clap or tap).
 
 `journal.json` liste les videos creees et publiees.
