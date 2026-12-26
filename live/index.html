@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">
 <title>Spin battle</title>
-<meta name="claude:search" content="Automatic 3D spinning-top battle for a live stream. Viewers follow, then comment anything in the chat to enter each battle with a top carrying their profile photo, gifts make it stronger and change its shape and colours for three battles, the tops clash in a round stadium until one is left spinning, the winner's photo fills the screen, and a leaderboard ranks the most wins before the next battle starts by itself. Reaching a like goal lights up every top with glows and spotlights. Bold coral and yellow look, with a French control panel and test buttons. Also called a battle top arena.">
+<meta name="claude:search" content="3D spinning-top battle for a hosted live stream. Any viewer comments to enter a battle with a top carrying their profile photo, all tops have the same chances, and the last one spinning wins with its photo filling the screen. Gifts only change a top's look. A leaderboard ranks wins and a like goal lights up the arena. Bold coral and yellow look, with French host controls and test buttons. Also called a battle top arena.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{color-scheme:light}
@@ -27,7 +27,8 @@ input{width:110px}p{margin:4px 0}summary{min-height:44px;padding-top:10px;cursor
 <p>Essayer (photos de test) :</p>
 <div id="tests"></div>
 <div><label for="goal">Likes pour lancer le turbo</label><input id="goal" type="number" min="10" step="10" value="500"></div>
-<p>Touche l'écran ou appuie sur H pour revenir ici.</p>
+<p><b>H</b> : réglages. <b>Espace</b> : lancer le combat. <b>T</b> : turbo pour tous, une fois par combat.</p>
+<p>Reste présent : sans action de ta part pendant 10 minutes, le jeu se met en pause.</p>
 </section>
 <script src="three.min.js"></script>
 <script>
@@ -40,7 +41,7 @@ const mem=(k,v)=>{try{if(v===undefined)return +localStorage.getItem('spin-'+k)||
 const clean=s=>{const a=[...String(s||'').replace(/[\p{C}\p{M}]/gu,'').trim()];return a.slice(0,10).join('')||'Viewer'};
 
 // roster : tous les joueurs connus du live (photo, niveau). ready : ceux inscrits au prochain combat, dans l'ordre.
-// Il faut commenter a chaque manche ; un nouvel abonnement ou un cadeau inscrit aussi, pour une manche.
+// Il faut commenter a chaque manche ; ni l'abonnement ni les cadeaux n'inscrivent.
 const ready=new Set();
 let state='lobby',timer=LOBBY,now=0,round=mem('round')+1,roster=new Map(),tops=[],out=[],bits=[],msgs=[],turbo=0,winner=null,likes=0,goal=mem('goal')||500,wins=new Map(),nc=0;
 
@@ -55,26 +56,25 @@ const BASE={col:'#2467ff',col2:'#dfe8ff',deco:0,shape:'lames',coins:0,lv:1,left:
 const player=(id,name,url,bot)=>({id,name,bot,img:photo(url),...BASE});
 // fin de manche : on retire une manche aux toupies renforcees qui ont joue, puis retour a la toupie de base
 function wear(){for(const p of roster.values())if(p.used){p.used=false;if(--p.left<=0)Object.assign(p,BASE)}}
-// cadeau : la toupie devient plus forte et change toujours de forme
+// cadeau : change SEULEMENT l'apparence, pendant KEEP combats joues. Aucun effet sur la force, les chances ou la participation.
 function gift(id,name,url,label,coins,n){id=String(id);const p=known(id,name,url);
- p.coins+=cl(coins||1,1,1e5)*cl(Math.floor(n)||1,1,1e4);p.lv=Math.min(10,1+Math.floor(Math.log2(1+p.coins)));
  let k=/rose/i.test(label)?0:[...String(label)].reduce((a,x)=>(a*31+x.codePointAt(0))%9973,7)%NAMES.length;if(NAMES[k]===p.shape)k=(k+1)%NAMES.length;p.shape=NAMES[k];
  const h=k===0?345:(nc++*137.5)%360;p.col=`hsl(${h}, 85%, 52%)`;p.col2=`hsl(${(h+any([60,120,180,240]))%360}, 90%, 64%)`;p.deco=1+Math.floor(Math.random()*3);
- const t=state==='play'&&tops.find(t=>t.id===id);p.left=KEEP;p.used=!!t;if(!t)enter(id,name,url);/* pas en jeu : inscrite au prochain combat, les manches comptent a partir de la */if(t){t.left=KEEP;t.coins=p.coins;Object.assign(t,{shape:p.shape,lv:p.lv,col:p.col,col2:p.col2,deco:p.deco});t.spin=Math.min(1,t.spin+.3);burst(t.x,t.y,24,500,[p.col,p.col2,'#fff'],9)}
- if(msgs.length<8)msgs.push({p,t:p.name+': level '+p.lv+' for '+KEEP+' battles!',a:0});beep(520,.3)}
+ const t=state==='play'&&tops.find(t=>t.id===id);p.left=KEEP;p.used=!!t;if(t){Object.assign(t,{left:KEEP,shape:p.shape,col:p.col,col2:p.col2,deco:p.deco});burst(t.x,t.y,24,500,[p.col,p.col2,'#fff'],9)}
+ if(msgs.length<8)msgs.push({p,t:'Thank you '+p.name+'!',a:0});beep(520,.3)}
 function known(id,name,url){let p=roster.get(id);if(!p){p=player(id,clean(name),url);roster.set(id,p);
   if(roster.size>500)for(const[k,q]of roster)if(k!==id&&!ready.has(k)&&!q.left){roster.delete(k);break}}
  else if(!p.img&&url)p.img=photo(url);return p}
 function enter(id,name,url){id=String(id);const p=known(id,name,url),fresh=!ready.has(id);ready.add(id);if(fresh)beep(660,.12);return p}
 const hello=p=>{if(msgs.length<8)msgs.push({p,t:p.name+(state==='play'?' joins next battle!':' is in!'),a:0})};
-function follow(id,name,url){id=String(id);if(roster.has(id)&&ready.has(id))return 'déjà inscrit';hello(enter(id,name,url));return 'inscrit'}
-// commentaire : n'importe quel texte inscrit la toupie. Refuse seulement si TikFinity precise que la personne n'est pas abonnee.
-function comment(id,name,url,text,stranger){if(!String(text||'').trim())return 'vide';id=String(id);if(stranger&&!roster.has(String(id))){if(msgs.length<2)msgs.push({t:clean(name)+': follow to play!',a:0});return 'refusé : pas abonné'}if(ready.has(id))return 'déjà inscrit';hello(enter(id,name,url));return 'inscrit'}
+function follow(id,name,url){const p=known(id,name,url);if(msgs.length<8)msgs.push({p,t:'Welcome '+p.name+'!',a:0});return 'bienvenue'}
+// commentaire : n'importe quel texte inscrit la toupie. Ouvert a tout le monde, abonne ou non.
+function comment(id,name,url,text){if(!String(text||'').trim())return 'vide';id=String(id);if(ready.has(id))return 'déjà inscrit';hello(enter(id,name,url));return 'inscrit'}
 function like(n){likes+=cl(Math.floor(n)||0,0,1000);while(likes>=goal){likes-=goal;turbo=Math.min(20,turbo+8);if(msgs.length<8)msgs.push({t:'LIKES GOAL: TURBO!',a:0})}}
 
 function start(){const ids=[...ready].slice(0,MAX),l=ids.map(k=>roster.get(k));for(const k of ids)ready.delete(k);for(const p of l)p.used=p.left>0;for(let i=1;l.length<FILL;i++)l.push(player('bot'+i,'Bot '+i,'',true));
  const r=cl(226/Math.sqrt(l.length),50,90);
- tops=l.sort(()=>Math.random()-.5).map((p,i)=>{const a=i*2.4,d=R*.78*Math.sqrt((i+.5)/l.length);return{...p,r:r*(1+.02*(p.lv-1)),x:CX+Math.cos(a)*d,y:CY+Math.sin(a)*d,vx:Math.cos(a*7)*450,vy:Math.sin(a*7)*450,spin:1,rot:Math.random()*6}});
+ tops=l.sort(()=>Math.random()-.5).map((p,i)=>{const a=i*2.4,d=R*.78*Math.sqrt((i+.5)/l.length);return{...p,r,x:CX+Math.cos(a)*d,y:CY+Math.sin(a)*d,vx:Math.cos(a*7)*450,vy:Math.sin(a*7)*450,spin:1,rot:Math.random()*6}});
  cast=new Set(tops.map(t=>t.id));attend();out=[];winner=null;state='play';began=now;crowd=Math.min(1,6/tops.length)}/* crowd : moins d'usure par choc quand l'arene est pleine */
 function burst(x,y,n,v,cols,s){for(let i=0;i<n&&bits.length<400;i++){const a=Math.random()*TAU,q=v*(.3+Math.random());bits.push({x,y,h:Math.random(),vx:Math.cos(a)*q,vy:Math.sin(a)*q,c:cols[i%cols.length],a:0,l:s>9?2:.35,s:s*(.6+Math.random())})}}
 function win(b){wear();for(const w of wins.values())if(!cast.has(w.id))w.miss=(w.miss||0)+1;winner=b;state='win';timer=7;if(!b.bot){const w=wins.get(b.id)||{id:b.id,n:0};w.n++;w.miss=0;w.gone=false;w.name=b.name;w.t=Date.now();w.img=b.img||w.img;w.col=b.col;wins.set(b.id,w)}saveWins();
@@ -94,30 +94,26 @@ function saveWins(){if(wins.size>500)wins=new Map(everyone().slice(0,100).map(w=
 try{const l=JSON.parse(localStorage.getItem('spin-wins')||'[]');if(Array.isArray(l)&&l.length&&Date.now()-Math.max(...l.map(w=>+w.t||0))<432e5)for(const w of l)if(w&&w.id&&+w.n>0)wins.set(w.id,{id:w.id,n:+w.n,name:clean(w.name),t:+w.t,miss:+w.miss||0,gone:!!w.gone,col:String(w.col),img:photo(w.url)})}catch{}
 const dA=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));
 function ko(b){if(tops.length<2)return;tops.splice(tops.indexOf(b),1);b.ko=now;out.push(b);beep(180,.25)}
-// cadeau : le bouclier. Un donateur ne peut pas sortir dans la premiere moitie du combat (tant qu'il reste des toupies sans cadeau) ; ensuite, chaque elimination est evitee avec la probabilite guard(pieces).
-// Plus il a donne de pieces, plus guard est grand (points mesures par simulation, relies en ligne droite sur une echelle log).
-const GUARD=[[1,.2],[10,.44],[20,.74],[100,.88],[1000,.95]];
-function guard(n){if(n<=1)return GUARD[0][1];for(let i=1;i<GUARD.length;i++){const[a,x]=GUARD[i-1],[b,y]=GUARD[i];if(n<=b)return x+(y-x)*Math.log(n/a)/Math.log(b/a)}return GUARD[GUARD.length-1][1]}
-// apres 75 s les boucliers faiblissent, pour qu'un combat entre gros donateurs se termine
-function saved(b){if(!(b.left>0))return false;const early=tops.length>cast.size/2&&tops.some(t=>!t.left);if(!early&&Math.random()>=guard(b.coins)*cl((105-now+began)/30,0,1))return false;b.spin=Math.max(b.spin,early?.05:.25);
- if(now-(b.flash??-9)>.3){b.flash=now;burst(b.x,b.y,16,480,['#5ff0ff','#fff'],8);beep(1200,.2)}return true}
 function phys(dt){const f=turbo>0?1.6:1,sw=Math.sin(now*1.3)*.9;place();
  for(const b of tops){const x=b.x-CX,y=b.y-CY;b.vx+=(-x*2.8-y*sw)*f*dt;b.vy+=(-y*2.8+x*sw)*f*dt;const s=Math.hypot(b.vx,b.vy)||1,t=cl(s,260,1100*f);b.vx*=t/s;b.vy*=t/s;b.x+=b.vx*dt;b.y+=b.vy*dt;b.spin-=WEAR*f*(now-began>60?4:1)*dt;b.rot+=(6+22*b.spin)*dt}
  for(let i=0;i<tops.length;i++)for(let j=i+1;j<tops.length;j++){const a=tops[i],b=tops[j],x=b.x-a.x,y=b.y-a.y,d=Math.hypot(x,y)||.01,o=a.r+b.r-d;if(o<=0)continue;const nx=x/d,ny=y/d;a.x-=nx*o/2;a.y-=ny*o/2;b.x+=nx*o/2;b.y+=ny*o/2;
   const v=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;if(v<0){const k=-v+90;a.vx-=nx*k;a.vy-=ny*k;b.vx+=nx*k;b.vy+=ny*k;const h=Math.min(1,-v/900);a.spin-=h*DMG*crowd*Math.random();b.spin-=h*DMG*crowd*Math.random();if(h>.12){burst(a.x+nx*a.r,a.y+ny*a.r,Math.ceil(h*10),420,['#fff','#ffd23f'],7);beep(900+Math.random()*500,.05)}}}
- for(const b of [...tops]){const x=b.x-CX,y=b.y-CY,d=Math.hypot(x,y);if(b.spin<=0&&!saved(b)){ko(b);continue}if(d<R-b.r)continue;const an=Math.atan2(y,x),nx=x/d,ny=y/d,v=b.vx*nx+b.vy*ny;
+ for(const b of [...tops]){const x=b.x-CX,y=b.y-CY,d=Math.hypot(x,y);if(b.spin<=0){ko(b);continue}if(d<R-b.r)continue;const an=Math.atan2(y,x),nx=x/d,ny=y/d,v=b.vx*nx+b.vy*ny;
   // une poche : on sort seulement si on arrive vite
-  if(PK.some(k=>dA(an,k)<PW)&&now-began>6&&v>EJ&&tops.length>1&&!saved(b)){b.vx=nx*900;b.vy=ny*900;ko(b);continue}
+  if(PK.some(k=>dA(an,k)<PW)&&now-began>6&&v>EJ&&tops.length>1){b.vx=nx*900;b.vy=ny*900;ko(b);continue}
   b.x=CX+nx*(R-b.r);b.y=CY+ny*(R-b.r);if(v>0){b.vx-=1.8*v*nx;b.vy-=1.8*v*ny;if(now-(b.wt??-9)>.3){b.wt=now;b.spin-=.004}}}
  for(const b of tops)for(const o of BUMP){const x=b.x-o.x,y=b.y-o.y,d=Math.hypot(x,y)||.01,q=b.r+o.r-d;if(q<=0)continue;const nx=x/d,ny=y/d,v=b.vx*nx+b.vy*ny;b.x+=nx*q;b.y+=ny*q;
   if(v<0){const k=-1.9*v+120,t=(Math.random()-.5)*.9;b.vx+=nx*k;b.vy+=ny*k;const X=b.vx;b.vx=X*Math.cos(t)-b.vy*Math.sin(t);b.vy=X*Math.sin(t)+b.vy*Math.cos(t);b.jam=(now-(b.jt??-9)<.5?b.jam:0)+1;b.jt=now;if(b.jam>=4){const c=Math.hypot(b.x-CX,b.y-CY)||1,g=c>R*.5?-1:1;b.vx=(b.x-CX)/c*g*620;b.vy=(b.y-CY)/c*g*620;b.jam=0}
    if(now-o.hit>.15){o.hit=now;beep(420,.06)}}}
  if(tops.length===1)win(tops[0])}
+// l'animateur doit etre la : sans action de sa part pendant HOST minutes, aucun nouveau combat ne demarre
+const HOST=10;let hostAt=0;const away=()=>now-hostAt>HOST*60,here=()=>{hostAt=now};
+let boost=-1;function hostTurbo(){here();if(state==='play'&&boost!==round){boost=round;turbo=Math.min(20,turbo+6);if(msgs.length<8)msgs.push({t:'HOST TURBO!',a:0})}}
 function step(dt){now+=dt;if(state==='play')turbo=Math.max(0,turbo-dt);/* garde pour le combat suivant si l'objectif tombe entre deux */glow+=((turbo>0&&state==='play'?1:0)-glow)*Math.min(1,dt*4);if(glow<.01)glow=0;if(msgs[0]){msgs[0].a+=dt;if(msgs[0].a>(msgs.length>3?1:2.2))msgs.shift()}
  for(const b of out){b.x+=b.vx*dt;b.y+=b.vy*dt;b.vx*=1-2*dt;b.vy*=1-2*dt;b.rot+=4*dt}out=out.filter(b=>now-b.ko<1.1);
  for(const b of bits){b.a+=dt;if(b.l>1)b.vy+=500*dt;b.x+=b.vx*dt;b.y+=b.vy*dt}bits=bits.filter(b=>b.a<b.l);
  if(state==='play'){const n=Math.max(1,Math.ceil(dt*150));for(let i=0;i<n&&state==='play';i++)phys(dt/n)}
- else{timer-=dt;if(timer<=0){if(state==='win'){state='lobby';timer=LOBBY;tops=[]}else start()}}}
+ else if(!(state==='lobby'&&away())){timer-=dt;if(timer<=0){if(state==='win'){state='lobby';timer=LOBBY;tops=[]}else start()}}}
 
 let ac=null,on=false,lb=0;function beep(f,d){if(!on||ac.currentTime-lb<.04)return;lb=ac.currentTime;const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(f,lb);o.frequency.exponentialRampToValueAtTime(f*(f<300?.4:1.4),lb+d);g.gain.setValueAtTime(.12,lb);g.gain.exponentialRampToValueAtTime(.001,lb+d);o.connect(g).connect(ac.destination);o.start();o.stop(lb+d)}
 
@@ -150,17 +146,17 @@ function build(p){const g=new THREE.Group(),tilt=new THREE.Group(),spin=new THRE
  const m1=mat(p.col),m2=mat(p.col2),k=p.lv>=7?'#ffc21a':p.lv>=4?'#ff9ccf':'#c4cddd',m3=steel[k]=steel[k]||mat(k,.55,.3);
  spin.add(mesh(GEO.tip,m3,.21));spin.add(mesh(geo(p.shape),m1,.38));const u=mesh(geo(p.shape),m2,.58);u.scale.set(.8,.6,.8);u.rotation.y=.5;spin.add(u);spin.add(mesh(GEO.cap,m3,.76));
  if(p.deco)for(let i=0;i<p.deco*3;i++){const a=i*TAU/(p.deco*3),o=mesh(GEO.stud,m3,.74);o.position.x=Math.cos(a)*.68;o.position.z=Math.sin(a)*.68;spin.add(o)}
- GEO.ring=GEO.ring||new THREE.TorusGeometry(1.12,.06,10,48).rotateX(Math.PI/2);build.sh=build.sh||new THREE.MeshBasicMaterial({color:'#5ff0ff'});const ring=new THREE.Mesh(GEO.ring,build.sh);ring.position.y=.45;tilt.add(ring);
- tilt.add(spin);g.add(tilt);scene.add(g);return{g,tilt,spin,ring,mats:[m1,m2],sig:p.shape+p.col+p.lv}}
+
+ tilt.add(spin);g.add(tilt);scene.add(g);return{g,tilt,spin,mats:[m1,m2],sig:p.shape+p.col+p.lv}}
 // place une toupie ; x et y sont ceux du jeu
-function put(key,p,x,y,r,rot,o={}){let m=meshes.get(key);if(m&&m.sig!==p.shape+p.col+p.lv){drop(key);m=null}if(!m)meshes.set(key,m=build(p));m.used=true;m.r=r/100;m.ring.visible=p.left>0;const X=(x-CX)/100,Z=(y-CY)/100,d=Math.hypot(X,Z);
+function put(key,p,x,y,r,rot,o={}){let m=meshes.get(key);if(m&&m.sig!==p.shape+p.col+p.lv){drop(key);m=null}if(!m)meshes.set(key,m=build(p));m.used=true;m.r=r/100;const X=(x-CX)/100,Z=(y-CY)/100,d=Math.hypot(X,Z);
  m.g.position.set(X,bowl(Math.min(d,S))+(o.up||0),Z);m.g.scale.setScalar(r/100);const w=o.wob||0;m.tilt.rotation.set((o.tx||0)+Math.sin(now*9)*w-Z*.05,0,X*.05+Math.cos(now*9)*w);m.spin.rotation.y=-rot;return m}
 function drop(k){const m=meshes.get(k);scene.remove(m.g);m.mats.forEach(x=>x.dispose());meshes.delete(k)}
 const V=()=>new THREE.Vector3();function px(v){v.project(cam);return[(v.x+1)*GW/2,GY+(1-v.y)*GH/2]}
 // pose la photo a plat sur le dessus de la toupie, dans la bonne perspective
 function lay(p,m){const q=(x,z)=>px(m.tilt.localToWorld(V().set(x,.865,z))),[x,y]=q(0,0),a=q(.5,0),b=q(0,.5);c.save();c.transform((a[0]-x)/100,(a[1]-y)/100,(b[0]-x)/100,(b[1]-y)/100,x,y);face(p,0,0,100);c.restore();return[x,y]}
 function label(b,m){const[x,y]=px(V().set(m.g.position.x,m.g.position.y+m.r*.35,m.g.position.z+m.r)),r=b.r*.85;txt(b.name,x,y+6,cl(r*.38,22,32),'#fff',r*2.2,INK);const w=r*1.1;pill(x-w/2,y+24,w,12,INK);if(b.spin>.03)pill(x-w/2+2,y+26,Math.max(8,(w-4)*b.spin),8,b.spin>.5?'#5df08a':b.spin>.25?'#ffd23f':'#ff5a4d')
- if(b.lv>1){const[X,Y]=px(V().set(m.g.position.x+m.r*.75,m.g.position.y+m.r,m.g.position.z-m.r*.6));disc(X,Y,20,INK);txt(String(b.lv),X,Y+1,24,'#ffd23f',34);for(let i=0;i<b.left;i++){const q=x+(i-(b.left-1)/2)*20;disc(q,y+48,8,INK);disc(q,y+48,5.5,'#ffd23f')}}}
+ }
 // lumieres du turbo : tout varie en douceur, jamais de clignotement rapide (epilepsie)
 let glow=0;const LAMP={};
 function lamp(h){h=Math.round(h/30)*30%360;if(LAMP[h])return LAMP[h];const k=LAMP[h]=document.createElement('canvas');k.width=k.height=128;const x=k.getContext('2d'),g=x.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,`hsla(${h},100%,85%,1)`);g.addColorStop(.35,`hsla(${h},100%,60%,.55)`);g.addColorStop(1,`hsla(${h},100%,50%,0)`);x.fillStyle=g;x.fillRect(0,0,128,128);return k}
@@ -194,15 +190,16 @@ function draw(){c.fillStyle='#ff5a4d';c.fillRect(0,0,1080,1920);
  for(const b of bits){let x=b.x,y=b.y;if(b.l<1)[x,y]=px(V().set((x-CX)/100,.5+b.h*.8+bowl(Math.min(S,Math.hypot(x-CX,y-CY)/100)),(y-CY)/100));c.fillStyle=b.c;c.fillRect(x,y,b.s,b.s*.7)}
  txt('SPIN BATTLE',540,290,84,'#fff',900,INK);
  const rk=ranking();
- if(state==='lobby'){const n=ready.size,b=rk.length>0,q=n?n+(n>1?' players in':' player in'):'Follow, then comment',s=String(Math.max(1,Math.ceil(timer)));
+ if(state==='lobby'){const pause=away(),n=ready.size,b=!pause&&rk.length>0,q=n?n+(n>1?' players in':' player in'):'Free for everyone',s=String(Math.max(1,Math.ceil(timer)));
   if(b){txt('COMMENT TO PLAY',540,470,54,'#ffd23f',620,INK);txt(s,400,560,110,'#fff',200,INK);txt(q,625,562,38,'#fff',330,INK);board(rk.slice(0,5))}
+  else if(pause){txt('SHORT BREAK',540,600,84,'#ffd23f',640,INK);txt('Back soon',540,710,48,'#fff',500,INK)}
   else{txt('COMMENT TO PLAY',540,545,58,'#ffd23f',640,INK);txt(s,540,680,150,'#fff',400,INK);txt(q,540,795,40,'#fff',560,INK)}}
  if(W){lay(winner,W);txt('WINNER',540,425,100,'#ffd23f',700,INK);txt(winner.name,540,1110,92,'#fff',760,INK)}
  podium(rk);
  pill(40,1302,320,46,'#ffd23f');txt('Battle '+round+(state==='play'?' - '+tops.length+' left':''),200,1326,27,INK,290);
- pill(380,1302,660,46,INK);if(likes>0)pill(384,1306,Math.max(38,652*cl(likes/goal,0,1)),38,'#ff4fa3');txt(turbo>0?(state==='play'?'TURBO!':'TURBO next battle!'):`${likes} / ${goal} likes = turbo`,710,1326,26,'#fff',620);
+ pill(380,1302,660,46,INK);if(likes>0)pill(384,1306,Math.max(38,652*cl(likes/goal,0,1)),38,'#ff4fa3');txt(turbo>0?(state==='play'?'TURBO!':'TURBO next battle!'):`${likes} / ${goal} likes`,710,1326,26,'#fff',620);
  if(msgs[0]&&state!=='win'){const m=msgs[0];pill(130,346,820,84,'#ffd23f');if(m.p)face(m.p,176,388,36);txt(m.t,m.p?575:540,390,40,INK,m.p?690:770)}
- else if(state==='play'){pill(230,352,620,58,'#fff');txt([`Comment for next battle (${ready.size} in)`,'Gift = power for '+KEEP+' battles',`Comment for next battle (${ready.size} in)`,'Follow, then comment to play'][Math.floor(now/4)%4],540,382,34,INK,580)}}
+ else if(state==='play'){pill(230,352,620,58,'#fff');txt([`Comment for next battle (${ready.size} in)`,'Free for everyone, no prizes',`Comment for next battle (${ready.size} in)`,'Same chances for every top'][Math.floor(now/4)%4],540,382,34,INK,580)}}
 try{init3d()}catch(e){gl=null;$('st').insertAdjacentText('beforebegin',"La 3D ne marche pas ici : active l'accélération matérielle du navigateur.")}
 let last=0;function loop(t){const d=Math.min(.1,(t-last)/1000||0);last=t;if(gl){step(d);draw()}requestAnimationFrame(loop)}requestAnimationFrame(loop);
 
@@ -219,8 +216,8 @@ function receive(raw){let m;try{m=JSON.parse(raw)}catch{return}if(Array.isArray(
  if(ev==='like')r='+'+(like(pick(d.likeCount,d.count,1)),pick(d.likeCount,d.count,1))+' likes';
  else if(!id)r=/^(chat|follow|gift)$/.test(ev)?'pseudo introuvable':'ignoré';
  else if(ev==='follow')r=follow(id,who,img);
- else if(ev==='chat')r=comment(id,who,img,String(pick(d.comment,d.text,d.message,'')),pick(u.followRole,d.followRole)===0||pick(u.isFollower,d.isFollower)===false);
- else if(ev==='gift'){const g=d.gift&&typeof d.gift==='object'?d.gift:d;/* serie en cours : comptee a la fin */if(+pick(d.giftType,g.type,g.gift_type)===1&&!pick(d.repeatEnd,g.repeat_end))r='série en cours';else{gift(id,who,img,pick(d.giftName,g.name,''),+pick(d.diamondCount,g.diamondCount,g.diamond_count,1),pick(d.repeatCount,g.repeat_count,1));r='toupie renforcée'}}
+ else if(ev==='chat')r=comment(id,who,img,String(pick(d.comment,d.text,d.message,'')));
+ else if(ev==='gift'){const g=d.gift&&typeof d.gift==='object'?d.gift:d;/* serie en cours : comptee a la fin */if(+pick(d.giftType,g.type,g.gift_type)===1&&!pick(d.repeatEnd,g.repeat_end))r='série en cours';else{gift(id,who,img,pick(d.giftName,g.name,''),+pick(d.diamondCount,g.diamondCount,g.diamond_count,1),pick(d.repeatCount,g.repeat_count,1));r='nouvelle apparence (aucun avantage)'}}
  total++;seen[ev]=(seen[ev]||0)+1;if(/^(chat|follow|gift)$/.test(ev))lastMsg=`${ev} de ${who||'?'} → ${r}`;
  // on garde le detail des messages utiles, sans les longues adresses
  if(ev!=='like'&&ev!=='member'&&ev!=='roomuser'){log.unshift(JSON.stringify(m,(k,v)=>typeof v==='string'&&v.length>60?v.slice(0,30)+'…':v).slice(0,900));log.length=Math.min(log.length,4)}
@@ -234,10 +231,11 @@ let tries=0;function connect(){let s;const again=()=>{link=false;info();setTimeo
 connect();
 // photos de test dessinees ici, pour essayer sans TikTok
 function fake(n){const k=document.createElement('canvas');k.width=k.height=200;const x=k.getContext('2d'),h=n*67%360;x.fillStyle=`hsl(${h} 80% 70%)`;x.fillRect(0,0,200,200);x.fillStyle=`hsl(${h+180} 55% 35%)`;x.beginPath();x.arc(100,215,80,0,TAU);x.fill();x.fillStyle=['#ffd9b8','#c98a5e','#7a4a2c'][n%3];x.beginPath();x.arc(100,95,48,0,TAU);x.fill();x.fillStyle=INK;x.beginPath();x.arc(100,85,52,Math.PI,TAU);x.fill();return k.toDataURL()}
-let nt=0;const one=()=>{nt++;follow('t'+nt,'Test '+nt,fake(nt))};
-[['+1 abonné',one],['+5 abonnés',()=>{for(let i=0;i<5;i++)one()}],['Rose',()=>{if(!nt)one();gift('t'+nt,'Test '+nt,'','Rose',1,1)}],['Gros cadeau',()=>{if(!nt)one();gift('t'+nt,'Test '+nt,'','Galaxy',1000,1)}],['Tous commentent',()=>{for(const p of roster.values())comment(p.id,p.name,'','1')}],['+100 likes',()=>like(100)],['Voir le turbo',()=>like(goal-likes)],['Lancer maintenant',()=>{if(state!=='play')start()}],['Tout effacer',()=>{ready.clear();roster.clear();wins.clear();saveWins();msgs=[]}],['Effacer le classement',()=>{wins.clear();saveWins()}]].forEach(([n,f])=>{const b=document.createElement('button');b.textContent=n;b.onclick=f;$('tests').append(b)});
+let nt=0;const one=()=>{nt++;comment('t'+nt,'Test '+nt,fake(nt),'1')};
+[['+1 joueur',one],['+5 joueurs',()=>{for(let i=0;i<5;i++)one()}],['Rose',()=>{if(!nt)one();gift('t'+nt,'Test '+nt,'','Rose',1,1)}],['Gros cadeau',()=>{if(!nt)one();gift('t'+nt,'Test '+nt,'','Galaxy',1000,1)}],['Tous commentent',()=>{for(const p of roster.values())comment(p.id,p.name,'','1')}],['+100 likes',()=>like(100)],['Voir le turbo',()=>like(goal-likes)],['Lancer maintenant',()=>{if(state!=='play')start()}],['Tout effacer',()=>{ready.clear();roster.clear();wins.clear();saveWins();msgs=[]}],['Effacer le classement',()=>{wins.clear();saveWins()}]].forEach(([n,f])=>{const b=document.createElement('button');b.textContent=n;b.onclick=f;$('tests').append(b)});
 const panel=v=>{$('p').hidden=!v};$('hide').onclick=()=>{panel(false);$('hide').blur()};$('open').onclick=()=>panel(true);
-addEventListener('keydown',e=>{if(e.key.toLowerCase()==='h'&&!e.repeat)panel($('p').hidden)});
+for(const x of['pointerdown','keydown'])addEventListener(x,here,true);
+addEventListener('keydown',e=>{if(e.repeat||/INPUT|TEXTAREA|BUTTON|SUMMARY/.test(e.target.tagName))return;if(e.code==='Space'){e.preventDefault();if(state==='lobby')start()}if(e.key.toLowerCase()==='t')hostTurbo();if(e.key.toLowerCase()==='h'&&!e.repeat)panel($('p').hidden)});
 $('snd').onclick=()=>{try{ac=ac||new AudioContext();ac.resume();on=!on;$('snd').textContent=on?'Couper le son':'Activer le son'}catch{$('snd').textContent='Son indisponible'}};
 $('goal').value=goal;$('goal').onchange=()=>{goal=cl(Math.floor(+$('goal').value)||500,10,1e6);$('goal').value=goal;mem('goal',goal);like(0)};
 </script></body></html>
