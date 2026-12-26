@@ -13,3 +13,5 @@
 3. Capturer la fenetre dans TikTok LIVE Studio ou OBS, en vertical 1080x1920. La fenetre doit rester visible, sinon le navigateur met le jeu en pause.
 
 La liaison a ete testee avec des messages simules, pas encore avec un vrai live.
+
+Obstacles : 6 plots contre le mur et 3 plots mobiles au milieu (`BUMP` dans `index.html`). `EJ` regle la difficulte des ejections, donc la duree des combats.
