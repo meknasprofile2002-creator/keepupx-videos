@@ -20,6 +20,6 @@ Obstacles : 6 plots contre le mur et 3 plots mobiles au milieu (`BUMP` dans `ind
 Si rien ne s'affiche en live : touche H, puis lire la ligne "TikFinity" et ouvrir "Diagnostic". Le titre de l'onglet indique aussi l'etat (`OK 12` = connecte, 12 messages).
 
 Classement : nombre de victoires, podium toujours visible et top 5 entre les combats. Il survit a un rechargement et repart de zero apres 12 h sans victoire, ou avec le bouton "Effacer le classement".
-Une personne sans aucune activite (commentaire, like, cadeau, arrivee) pendant 5 minutes (`AWAY`) disparait du classement ; ses victoires reviennent avec elle. TikTok ne signale pas les departs directement.
+Une personne qui ne joue pas 5 manches d'affilee (`MISS`) disparait du classement ; ses victoires reviennent quand elle rejoue. TikTok ne signale en general pas les departs.
 
 Cadeau : donne aussi un bouclier (anneau bleu) a chaque combat, qui evite une elimination (`SAVES`). `GRIP` et `tough` reglent l'avantage par niveau.

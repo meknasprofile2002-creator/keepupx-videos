@@ -62,35 +62,36 @@ function gift(id,name,url,label,coins,n){id=String(id);const p=known(id,name,url
  const h=k===0?345:(nc++*137.5)%360;p.col=`hsl(${h}, 85%, 52%)`;p.col2=`hsl(${(h+any([60,120,180,240]))%360}, 90%, 64%)`;p.deco=1+Math.floor(Math.random()*3);
  const t=state==='play'&&tops.find(t=>t.id===id);p.left=KEEP;p.used=!!t;if(!t)enter(id,name,url);/* pas en jeu : inscrite au prochain combat, les manches comptent a partir de la */if(t){t.left=KEEP;t.saves=SAVES;Object.assign(t,{shape:p.shape,lv:p.lv,col:p.col,col2:p.col2,deco:p.deco});t.spin=Math.min(1,t.spin+.3);burst(t.x,t.y,24,500,[p.col,p.col2,'#fff'],9)}
  if(msgs.length<8)msgs.push({p,t:p.name+': level '+p.lv+' for '+KEEP+' battles!',a:0});beep(520,.3)}
-function known(id,name,url){touch(id);let p=roster.get(id);if(!p){p=player(id,clean(name),url);roster.set(id,p);
+function known(id,name,url){let p=roster.get(id);if(!p){p=player(id,clean(name),url);roster.set(id,p);
   if(roster.size>500)for(const[k,q]of roster)if(k!==id&&!ready.has(k)&&!q.left){roster.delete(k);break}}
  else if(!p.img&&url)p.img=photo(url);return p}
 function enter(id,name,url){id=String(id);const p=known(id,name,url),fresh=!ready.has(id);ready.add(id);if(fresh)beep(660,.12);return p}
 const hello=p=>{if(msgs.length<8)msgs.push({p,t:p.name+(state==='play'?' joins next battle!':' is in!'),a:0})};
 function follow(id,name,url){id=String(id);if(roster.has(id)&&ready.has(id))return 'déjà inscrit';hello(enter(id,name,url));return 'inscrit'}
 // commentaire : n'importe quel texte inscrit la toupie. Refuse seulement si TikFinity precise que la personne n'est pas abonnee.
-function comment(id,name,url,text,stranger){touch(id);if(!String(text||'').trim())return 'vide';id=String(id);if(stranger&&!roster.has(String(id))){if(msgs.length<2)msgs.push({t:clean(name)+': follow to play!',a:0});return 'refusé : pas abonné'}if(ready.has(id))return 'déjà inscrit';hello(enter(id,name,url));return 'inscrit'}
+function comment(id,name,url,text,stranger){if(!String(text||'').trim())return 'vide';id=String(id);if(stranger&&!roster.has(String(id))){if(msgs.length<2)msgs.push({t:clean(name)+': follow to play!',a:0});return 'refusé : pas abonné'}if(ready.has(id))return 'déjà inscrit';hello(enter(id,name,url));return 'inscrit'}
 function like(n){likes+=cl(Math.floor(n)||0,0,1000);while(likes>=goal){likes-=goal;turbo=Math.min(20,turbo+8);if(msgs.length<8)msgs.push({t:'LIKES GOAL: TURBO!',a:0})}}
 
 function start(){const ids=[...ready].slice(0,MAX),l=ids.map(k=>roster.get(k));for(const k of ids)ready.delete(k);for(const p of l)p.used=p.left>0;for(let i=1;l.length<FILL;i++)l.push(player('bot'+i,'Bot '+i,'',true));
  const r=cl(226/Math.sqrt(l.length),50,90);
  tops=l.sort(()=>Math.random()-.5).map((p,i)=>{const a=i*2.4,d=R*.78*Math.sqrt((i+.5)/l.length);return{...p,saves:p.left>0?SAVES:0,r:r*(1+.02*(p.lv-1)),x:CX+Math.cos(a)*d,y:CY+Math.sin(a)*d,vx:Math.cos(a*7)*450,vy:Math.sin(a*7)*450,spin:1,rot:Math.random()*6}});
- out=[];winner=null;state='play';began=now;crowd=Math.min(1,6/tops.length)}/* crowd : moins d'usure par choc quand l'arene est pleine */
+ cast=new Set(tops.map(t=>t.id));attend();out=[];winner=null;state='play';began=now;crowd=Math.min(1,6/tops.length)}/* crowd : moins d'usure par choc quand l'arene est pleine */
 function burst(x,y,n,v,cols,s){for(let i=0;i<n&&bits.length<400;i++){const a=Math.random()*TAU,q=v*(.3+Math.random());bits.push({x,y,h:Math.random(),vx:Math.cos(a)*q,vy:Math.sin(a)*q,c:cols[i%cols.length],a:0,l:s>9?2:.35,s:s*(.6+Math.random())})}}
-function win(b){wear();winner=b;state='win';timer=7;if(!b.bot){const w=wins.get(b.id)||{id:b.id,n:0};w.n++;w.name=b.name;w.t=Date.now();w.img=b.img||w.img;w.col=b.col;wins.set(b.id,w);saveWins()}
+function win(b){wear();for(const w of wins.values())if(!cast.has(w.id))w.miss=(w.miss||0)+1;winner=b;state='win';timer=7;if(!b.bot){const w=wins.get(b.id)||{id:b.id,n:0};w.n++;w.miss=0;w.gone=false;w.name=b.name;w.t=Date.now();w.img=b.img||w.img;w.col=b.col;wins.set(b.id,w)}saveWins();
  burst(CX,CY,90,700,COL,14);beep(880,.4);round++;mem('round',round-1)}
 const DMG=.012,WEAR=.008;let EJ=980,began=0,crowd=1;// vitesse d'ejection ; personne ne sort pendant les 6 premieres secondes ; apres 60 s la fatigue s'accelere
 // obstacles : six plots colles au mur (cassent les tours le long du bord) et trois qui se deplacent au milieu
 const BUMP=[];for(const k of PK)for(const o of[-.36,.36])BUMP.push({a:k+Math.PI/3+o,d:R*.9,r:46,w:0,hit:-9});for(let i=0;i<3;i++)BUMP.push({a:i*TAU/3,d:R*.47,r:40,w:.4,hit:-9});
 const place=()=>{for(const o of BUMP){const a=o.a+o.w*now;o.x=CX+Math.cos(a)*o.d;o.y=CY+Math.sin(a)*o.d}};place();
 // classement du live : garde si la page est rechargee, remis a zero apres 12 h sans victoire
-// TikTok n'annonce pas les departs : sans aucun signe (commentaire, like, cadeau, arrivee...) pendant AWAY, on considere la personne partie.
-// Ses victoires sont gardees : elle reprend sa place si elle revient.
-const AWAY=5*60e3,active=new Map();
-function touch(id){id=String(id);active.delete(id);active.set(id,Date.now());if(active.size>5000)active.delete(active.keys().next().value)}
-const everyone=()=>[...wins.values()].sort((a,b)=>b.n-a.n||a.t-b.t),ranking=()=>everyone().filter(w=>Date.now()-(active.get(w.id)??w.t)<AWAY);
-function saveWins(){if(wins.size>500)wins=new Map(everyone().slice(0,100).map(w=>[w.id,w]));try{localStorage.setItem('spin-wins',JSON.stringify(everyone().slice(0,50).map(w=>({id:w.id,n:w.n,name:w.name,t:w.t,col:w.col,url:w.img&&w.img.src.startsWith('https://')?w.img.src:''}))))}catch{}}
-try{const l=JSON.parse(localStorage.getItem('spin-wins')||'[]');if(Array.isArray(l)&&l.length&&Date.now()-Math.max(...l.map(w=>+w.t||0))<432e5)for(const w of l)if(w&&w.id&&+w.n>0)wins.set(w.id,{id:w.id,n:+w.n,name:clean(w.name),t:+w.t,col:String(w.col),img:photo(w.url)})}catch{}
+// On sort du classement apres MISS manches d'affilee sans jouer, ou si TikFinity signale un depart (TikTok ne l'annonce en general pas).
+// Les victoires sont gardees : la personne reprend sa place des qu'elle rejoue.
+const MISS=5;let cast=new Set();
+const everyone=()=>[...wins.values()].sort((a,b)=>b.n-a.n||a.t-b.t),ranking=()=>everyone().filter(w=>!w.gone&&(w.miss||0)<MISS);
+function leave(id){const w=wins.get(String(id));if(w){w.gone=true;saveWins()}ready.delete(String(id))}
+function attend(){for(const w of wins.values())if(cast.has(w.id)){w.miss=0;w.gone=false}}
+function saveWins(){if(wins.size>500)wins=new Map(everyone().slice(0,100).map(w=>[w.id,w]));try{localStorage.setItem('spin-wins',JSON.stringify(everyone().slice(0,50).map(w=>({id:w.id,n:w.n,name:w.name,t:w.t,miss:w.miss||0,gone:!!w.gone,col:w.col,url:w.img&&w.img.src.startsWith('https://')?w.img.src:''}))))}catch{}}
+try{const l=JSON.parse(localStorage.getItem('spin-wins')||'[]');if(Array.isArray(l)&&l.length&&Date.now()-Math.max(...l.map(w=>+w.t||0))<432e5)for(const w of l)if(w&&w.id&&+w.n>0)wins.set(w.id,{id:w.id,n:+w.n,name:clean(w.name),t:+w.t,miss:+w.miss||0,gone:!!w.gone,col:String(w.col),img:photo(w.url)})}catch{}
 const dA=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));
 function ko(b){if(tops.length<2)return;tops.splice(tops.indexOf(b),1);b.ko=now;out.push(b);beep(180,.25)}
 // cadeau : boucliers a chaque combat (un bouclier evite une elimination) et un peu plus de resistance par niveau
@@ -194,7 +195,7 @@ function receive(raw){let m;try{m=JSON.parse(raw)}catch{return}if(Array.isArray(
  const d=m.data&&typeof m.data==='object'?m.data:m,u=d.user&&typeof d.user==='object'?d.user:d;let ev=String(pick(m.event,m.type,m.name,'?')).toLowerCase();
  if(ev==='social'&&/follow/i.test(d.displayType||d.label||''))ev='follow';if(ev==='comment')ev='chat';
  const id=pick(u.uniqueId,u.unique_id,u.username,u.userId,u.id,d.uniqueId,d.userId),who=pick(u.nickname,d.nickname,u.uniqueId,id),img=pic(u.profilePictureUrl,d.profilePictureUrl,u.profilePicture,u.avatar,u.avatarThumb);
- let r='ignoré';if(id){if(/^(leave|left|member_?leave)$/.test(ev))active.set(String(id),0);else touch(id)}
+ let r='ignoré';if(id&&/^(leave|left|member_?leave)$/.test(ev)){leave(id);r='parti'}
  if(ev==='like')r='+'+(like(pick(d.likeCount,d.count,1)),pick(d.likeCount,d.count,1))+' likes';
  else if(!id)r=/^(chat|follow|gift)$/.test(ev)?'pseudo introuvable':'ignoré';
  else if(ev==='follow')r=follow(id,who,img);
