@@ -26,3 +26,5 @@ Cadeau : le donateur (anneau bleu) ne sort pas dans la premiere moitie du combat
 Turbo : 8 secondes de combat plus rapide avec toupies lumineuses et projecteurs. Il est garde pour le combat suivant si l'objectif de likes tombe entre deux combats. Pas de clignotement rapide.
 
 Commentateur (ouvrir le jeu avec Microsoft Edge pour une voix d'homme naturelle, Internet necessaire) : voix de synthese (`LINES`), en anglais par defaut ou en francais, reglable ou coupee dans les reglages. Elle explique les regles a chaque compte a rebours (ecrire un commentaire), puis annonce debut, cadeaux, eliminations, duel final, turbo et podium des trois premiers. Il faut avoir clique une fois dans la page, et LIVE Studio doit capturer le son de l'ordinateur.
+
+Decors : 8 mondes (`WORLDS`) qui changent a chaque manche, dans l'ordre. Purement visuel. Bouton "Decor suivant" pour les voir.
