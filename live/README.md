@@ -2,7 +2,8 @@
 
 `index.html` s'ouvre dans Chrome, sans installation. Garder `three.min.js` (three.js r128, licence MIT, moteur 3D) dans le meme dossier. Les combats s'enchainent seuls.
 
-- Nouvel abonne : sa toupie entre au prochain combat et reste pour tout le live (30 toupies au plus, les plus recentes). Toutes les toupies de depart sont identiques.
+- Participer : s'abonner, puis ecrire n'importe quoi en commentaire a chaque manche (30 toupies par combat, les suivantes passent au prochain). Un nouvel abonnement ou un cadeau inscrit aussi, pour une manche. Toutes les toupies de depart sont identiques.
+- Pour voir : un commentaire est refuse seulement si TikFinity indique que la personne n'est pas abonnee.
 - Cadeau : la toupie de l'envoyeur change de forme et de couleurs, et devient plus forte (niveau 1 a 10). L'effet dure 3 manches (`KEEP`), puis la toupie redevient normale. Un nouveau cadeau relance les 3 manches. S'il n'a pas encore de toupie, il en recoit une.
 - Objectif de likes : 8 secondes de turbo.
 - Gagnant : sa photo de profil en grand. Aucun lot.
