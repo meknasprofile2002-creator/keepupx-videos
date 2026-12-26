@@ -30,3 +30,7 @@ Commentateur (ouvrir le jeu avec Microsoft Edge pour une voix d'homme naturelle,
 Decors : 8 mondes (`WORLDS`) qui changent a chaque manche, dans l'ordre. Purement visuel. Bouton "Decor suivant" pour les voir.
 
 Pendant le combat, le commentateur reagit en direct (`direct`) : gros chocs, toupie qui vacille, sauvetage, suspense, avantage dans le duel, series de victoires.
+
+Son de fond (`FONDS`) : une ambiance synthetisee par monde (aucun fichier audio), volume dans les reglages, plus basse quand la voix parle. Elle demarre au premier clic. Pendant le turbo, le rythme devient rapide.
+
+Turbo (`BOOST`) : chaque monde a le sien (nom, mouvement, lumieres, son), identique pour toutes les toupies.
