@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">
 <title>Spin battle</title>
-<meta name="claude:search" content="Automatic 3D spinning-top battle for a live stream. Viewers follow, then comment anything in the chat to enter each battle with a top carrying their profile photo, gifts make it stronger and change its shape and colours for three battles, the tops clash in a round stadium until one is left spinning, the winner's photo fills the screen, and a leaderboard ranks the most wins before the next battle starts by itself. Reaching a like goal lights up every top with glows and spotlights. Bold coral and yellow look, with a French control panel and test buttons. Also called a battle top arena.">
+<meta name="claude:search" content="Automatic 3D spinning-top battle for a live stream. Viewers comment anything in the chat to enter each battle with a top carrying their profile photo, gifts make it stronger and change its shape and colours for three battles, the tops clash in a round stadium until one is left spinning, the winner's photo fills the screen, and a leaderboard ranks the most wins before the next battle starts by itself. Reaching a like goal lights up every top with glows and spotlights. Bold coral and yellow look, with a French control panel and test buttons. Also called a battle top arena.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{color-scheme:light}
@@ -51,7 +51,7 @@ const mem=(k,v)=>{try{if(v===undefined)return +localStorage.getItem('spin-'+k)||
 const clean=s=>{const a=[...String(s||'').replace(/[\p{C}\p{M}]/gu,'').trim()];return a.slice(0,10).join('')||'Viewer'};
 
 // roster : tous les joueurs connus du live (photo, niveau). ready : ceux inscrits au prochain combat, dans l'ordre.
-// Il faut commenter a chaque manche ; un nouvel abonnement ou un cadeau inscrit aussi, pour une manche.
+// Il faut commenter a chaque manche ; un cadeau inscrit aussi, pour une manche. Un abonnement affiche seulement une bienvenue.
 const ready=new Set();
 let state='lobby',timer=LOBBY,now=0,round=mem('round')+1,roster=new Map(),tops=[],out=[],bits=[],msgs=[],turbo=0,winner=null,likes=0,goal=mem('goal')||500,wins=new Map(),nc=0;
 
@@ -72,8 +72,9 @@ let lang='en',talk=[],talking=0,said=-9,fallen=[];const synth=window.speechSynth
 const nom=b=>String(b.name).replace(/[^\p{L}\p{N} ]/gu,' ').replace(/\s+/g,' ').trim()||(lang==='fr'?'un joueur':'a player');
 const LINES={
  start:(n)=>[[`C'est parti ! ${n} toupies dans l'arène !`,`Nouveau combat ! ${n} toupies s'affrontent !`,`Et ça tourne ! Qui sera la dernière debout ?`],[`Here we go! ${n} tops in the arena!`,`New battle! ${n} tops are spinning!`,`They're off! Who will be the last one standing?`]],
- rules:()=>[[`Nouvelle manche ! Pour rejoindre le combat, abonnez-vous et commentez !`,`Vous voulez jouer ? C'est simple : abonnez-vous et commentez pour rejoindre ! Il faut commenter à chaque manche.`,`La prochaine manche arrive ! Abonnez-vous et commentez pour rejoindre l'arène. La dernière qui tourne gagne !`],[`New battle coming up! To play, follow, then write a comment. Your top will enter the arena!`,`Want to play? It's easy: follow and comment! Comment again for every battle.`,`Next battle is coming! Follow and comment to add your top. The last one spinning wins!`]],
+ rules:()=>[[`Nouvelle manche ! Écrivez un commentaire pour rejoindre le combat !`,`Vous voulez jouer ? C'est simple : écrivez un commentaire ! Il faut commenter à chaque manche.`,`La prochaine manche arrive ! Commentez pour rejoindre l'arène. La dernière toupie qui tourne gagne !`],[`New battle coming up! Write a comment to join!`,`Want to play? It's easy: just write a comment! Comment again for every battle.`,`Next battle is coming! Comment to join the arena. The last top spinning wins!`]],
  gift:(a)=>[[`${a} a augmenté sa puissance !`,`Merci ${a} ! Sa toupie devient plus forte !`,`Attention, ${a} passe au niveau supérieur !`],[`${a} just powered up!`,`Thank you ${a}! That top is getting stronger!`,`Watch out, ${a} levels up!`]],
+ welcome:(a)=>[[`Bienvenue ${a} !`],[`Welcome ${a}!`]],
  join:(a)=>[[`${a} entre dans la partie !`,`Bienvenue ${a} !`],[`${a} joins the game!`,`Welcome ${a}!`]],
  ko:(a,n)=>[[`${a} est éliminé ! Plus que ${n} !`,`Oh non, c'est fini pour ${a} !`,`${a} quitte l'arène !`],[`${a} is out! ${n} left!`,`Oh no, it's over for ${a}!`,`${a} leaves the arena!`]],
  duel:(a,b)=>[[`Duel final ! ${a} contre ${b} !`],[`Final duel! ${a} against ${b}!`]],
@@ -109,9 +110,9 @@ function known(id,name,url){let p=roster.get(id);if(!p){p=player(id,clean(name),
  else if(!p.img&&url)p.img=photo(url);return p}
 function enter(id,name,url){id=String(id);const p=known(id,name,url),fresh=!ready.has(id);ready.add(id);if(fresh)beep(660,.12);return p}
 const hello=p=>{if(msgs.length<8)msgs.push({p,t:p.name+(state==='play'?' joins next battle!':' is in!'),a:0});say(0,'join',nom(p))};
-function follow(id,name,url){id=String(id);if(roster.has(id)&&ready.has(id))return 'déjà inscrit';hello(enter(id,name,url));return 'inscrit'}
-// commentaire : n'importe quel texte inscrit la toupie. Refuse seulement si TikFinity precise que la personne n'est pas abonnee.
-function comment(id,name,url,text,stranger){if(!String(text||'').trim())return 'vide';id=String(id);if(stranger&&!roster.has(String(id))){if(msgs.length<2)msgs.push({t:clean(name)+': follow to play!',a:0});return 'refusé : pas abonné'}if(ready.has(id))return 'déjà inscrit';hello(enter(id,name,url));return 'inscrit'}
+function follow(id,name,url){const p=known(id,name,url);if(msgs.length<8)msgs.push({p,t:'Welcome '+p.name+'!',a:0});say(0,'welcome',nom(p));return 'bienvenue'}
+// commentaire : n'importe quel texte inscrit la toupie. Ouvert a tout le monde, abonne ou non.
+function comment(id,name,url,text){if(!String(text||'').trim())return 'vide';id=String(id);if(ready.has(id))return 'déjà inscrit';hello(enter(id,name,url));return 'inscrit'}
 function like(n){likes+=cl(Math.floor(n)||0,0,1000);while(likes>=goal){likes-=goal;turbo=Math.min(20,turbo+8);if(msgs.length<8)msgs.push({t:'LIKES GOAL: TURBO!',a:0});say(1,'turbo')}}
 
 function start(){const ids=[...ready].slice(0,MAX),l=ids.map(k=>roster.get(k));for(const k of ids)ready.delete(k);for(const p of l)p.used=p.left>0;for(let i=1;l.length<FILL;i++)l.push(player('bot'+i,'Bot '+i,'',true));fallen=[];say(1,'start',l.length);
@@ -257,7 +258,7 @@ function draw(){c.fillStyle='#ff5a4d';c.fillRect(0,0,1080,1920);
  for(const b of bits){let x=b.x,y=b.y;if(b.l<1)[x,y]=px(V().set((x-CX)/100,.5+b.h*.8+bowl(Math.min(S,Math.hypot(x-CX,y-CY)/100)),(y-CY)/100));c.fillStyle=b.c;c.fillRect(x,y,b.s,b.s*.7)}
  txt('SPIN BATTLE',540,290,84,'#fff',900,INK);
  const rk=ranking();
- if(state==='lobby'){const n=ready.size,b=rk.length>0,q=n?n+(n>1?' players in':' player in'):'Follow, then comment',s=String(Math.max(1,Math.ceil(timer)));
+ if(state==='lobby'){const n=ready.size,b=rk.length>0,q=n?n+(n>1?' players in':' player in'):'Free for everyone',s=String(Math.max(1,Math.ceil(timer)));
   if(b){txt('COMMENT TO PLAY',540,470,54,'#ffd23f',620,INK);txt(s,400,560,110,'#fff',200,INK);txt(q,625,562,38,'#fff',330,INK);board(rk.slice(0,5))}
   else{txt('COMMENT TO PLAY',540,545,58,'#ffd23f',640,INK);txt(s,540,680,150,'#fff',400,INK);txt(q,540,795,40,'#fff',560,INK)}}
  if(W){lay(winner,W);txt('WINNER',540,425,100,'#ffd23f',700,INK);txt(winner.name,540,1110,92,'#fff',760,INK)}
@@ -265,7 +266,7 @@ function draw(){c.fillStyle='#ff5a4d';c.fillRect(0,0,1080,1920);
  pill(40,1302,320,46,'#ffd23f');txt('Battle '+round+(state==='play'?' - '+tops.length+' left':''),200,1326,27,INK,290);
  pill(380,1302,660,46,INK);if(likes>0)pill(384,1306,Math.max(38,652*cl(likes/goal,0,1)),38,'#ff4fa3');txt(turbo>0?(state==='play'?'TURBO!':'TURBO next battle!'):`${likes} / ${goal} likes = turbo`,710,1326,26,'#fff',620);
  if(msgs[0]&&state!=='win'){const m=msgs[0];pill(130,346,820,84,'#ffd23f');if(m.p)face(m.p,176,388,36);txt(m.t,m.p?575:540,390,40,INK,m.p?690:770)}
- else if(state==='play'){pill(230,352,620,58,'#fff');txt([`Comment for next battle (${ready.size} in)`,'Gift = power for '+KEEP+' battles',`Comment for next battle (${ready.size} in)`,'Follow, then comment to play'][Math.floor(now/4)%4],540,382,34,INK,580)}}
+ else if(state==='play'){pill(230,352,620,58,'#fff');txt([`Comment for next battle (${ready.size} in)`,'Gift = power for '+KEEP+' battles',`Comment for next battle (${ready.size} in)`,'Free for everyone, just comment'][Math.floor(now/4)%4],540,382,34,INK,580)}}
 init3d();
 let last=0;function loop(t){const d=Math.min(.1,(t-last)/1000||0);last=t;step(d);draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
 
@@ -282,7 +283,7 @@ function receive(raw){let m;try{m=JSON.parse(raw)}catch{return}if(Array.isArray(
  if(ev==='like')r='+'+(like(pick(d.likeCount,d.count,1)),pick(d.likeCount,d.count,1))+' likes';
  else if(!id)r=/^(chat|follow|gift)$/.test(ev)?'pseudo introuvable':'ignoré';
  else if(ev==='follow')r=follow(id,who,img);
- else if(ev==='chat')r=comment(id,who,img,String(pick(d.comment,d.text,d.message,'')),pick(u.followRole,d.followRole)===0||pick(u.isFollower,d.isFollower)===false);
+ else if(ev==='chat')r=comment(id,who,img,String(pick(d.comment,d.text,d.message,'')));
  else if(ev==='gift'){const g=d.gift&&typeof d.gift==='object'?d.gift:d;/* serie en cours : comptee a la fin */if(+pick(d.giftType,g.type,g.gift_type)===1&&!pick(d.repeatEnd,g.repeat_end))r='série en cours';else{gift(id,who,img,pick(d.giftName,g.name,''),+pick(d.diamondCount,g.diamondCount,g.diamond_count,1),pick(d.repeatCount,g.repeat_count,1));r='toupie renforcée'}}
  total++;seen[ev]=(seen[ev]||0)+1;if(/^(chat|follow|gift)$/.test(ev))lastMsg=`${ev} de ${who||'?'} → ${r}`;
  // on garde le detail des messages utiles, sans les longues adresses
@@ -297,8 +298,8 @@ let tries=0;function connect(){let s;const again=()=>{link=false;info();setTimeo
 connect();
 // photos de test dessinees ici, pour essayer sans TikTok
 function fake(n){const k=document.createElement('canvas');k.width=k.height=200;const x=k.getContext('2d'),h=n*67%360;x.fillStyle=`hsl(${h} 80% 70%)`;x.fillRect(0,0,200,200);x.fillStyle=`hsl(${h+180} 55% 35%)`;x.beginPath();x.arc(100,215,80,0,TAU);x.fill();x.fillStyle=['#ffd9b8','#c98a5e','#7a4a2c'][n%3];x.beginPath();x.arc(100,95,48,0,TAU);x.fill();x.fillStyle=INK;x.beginPath();x.arc(100,85,52,Math.PI,TAU);x.fill();return k.toDataURL()}
-let nt=0;const one=()=>{nt++;follow('t'+nt,'Test '+nt,fake(nt))};
-[['+1 abonné',one],['+5 abonnés',()=>{for(let i=0;i<5;i++)one()}],['Rose',()=>{if(!nt)one();gift('t'+nt,'Test '+nt,'','Rose',1,1)}],['Gros cadeau',()=>{if(!nt)one();gift('t'+nt,'Test '+nt,'','Galaxy',1000,1)}],['Tous commentent',()=>{for(const p of roster.values())comment(p.id,p.name,'','1')}],['+100 likes',()=>like(100)],['Voir le turbo',()=>like(goal-likes)],['Lancer maintenant',()=>{if(state!=='play')start()}],['Tout effacer',()=>{ready.clear();roster.clear();wins.clear();saveWins();msgs=[]}],['Effacer le classement',()=>{wins.clear();saveWins()}]].forEach(([n,f])=>{const b=document.createElement('button');b.textContent=n;b.onclick=f;$('tests').append(b)});
+let nt=0;const one=()=>{nt++;comment('t'+nt,'Test '+nt,fake(nt),'1')};
+[['+1 joueur',one],['+5 joueurs',()=>{for(let i=0;i<5;i++)one()}],['Rose',()=>{if(!nt)one();gift('t'+nt,'Test '+nt,'','Rose',1,1)}],['Gros cadeau',()=>{if(!nt)one();gift('t'+nt,'Test '+nt,'','Galaxy',1000,1)}],['Tous commentent',()=>{for(const p of roster.values())comment(p.id,p.name,'','1')}],['+100 likes',()=>like(100)],['Voir le turbo',()=>like(goal-likes)],['Lancer maintenant',()=>{if(state!=='play')start()}],['Tout effacer',()=>{ready.clear();roster.clear();wins.clear();saveWins();msgs=[]}],['Effacer le classement',()=>{wins.clear();saveWins()}]].forEach(([n,f])=>{const b=document.createElement('button');b.textContent=n;b.onclick=f;$('tests').append(b)});
 const panel=v=>{$('p').hidden=!v};$('hide').onclick=()=>{panel(false);$('hide').blur()};$('open').onclick=()=>panel(true);
 addEventListener('keydown',e=>{if(e.key.toLowerCase()==='h'&&!e.repeat)panel($('p').hidden)});
 $('lang').onchange=()=>{lang=$('lang').value;talk=[];if(synth)hush();voices();try{localStorage.setItem('spin-voix-langue',lang)}catch{}};try{const l=localStorage.getItem('spin-voix-langue');if(/^(fr|en|non)$/.test(l))$('lang').value=lang=l}catch{}

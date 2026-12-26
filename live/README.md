@@ -2,8 +2,7 @@
 
 `index.html` s'ouvre dans Chrome, sans installation. Tout est dans ce seul fichier (three.js r128, licence MIT, inclus). Si la 3D est bloquee, un dessin 2D de secours prend le relais (`soft`) ; pour le forcer, ajouter `#simple` a l'adresse. Les combats s'enchainent seuls.
 
-- Participer : s'abonner, puis ecrire n'importe quoi en commentaire a chaque manche (30 toupies par combat, les suivantes passent au prochain). Un nouvel abonnement ou un cadeau inscrit aussi, pour une manche. Toutes les toupies de depart sont identiques.
-- Pour voir : un commentaire est refuse seulement si TikFinity indique que la personne n'est pas abonnee.
+- Participer : ecrire n'importe quoi en commentaire a chaque manche, abonne ou non (30 toupies par combat, les suivantes passent au prochain). Un cadeau inscrit aussi, pour une manche. Un abonnement affiche seulement un message de bienvenue.
 - Cadeau : la toupie de l'envoyeur change de forme et de couleurs, et devient plus forte (niveau 1 a 10). L'effet dure 3 manches (`KEEP`), puis la toupie redevient normale. Un nouveau cadeau relance les 3 manches. S'il n'a pas encore de toupie, il en recoit une.
 - Objectif de likes : 8 secondes de turbo.
 - Gagnant : sa photo de profil en grand. Aucun lot.
@@ -26,4 +25,4 @@ Cadeau : le donateur (anneau bleu) ne sort pas dans la premiere moitie du combat
 
 Turbo : 8 secondes de combat plus rapide avec toupies lumineuses et projecteurs. Il est garde pour le combat suivant si l'objectif de likes tombe entre deux combats. Pas de clignotement rapide.
 
-Commentateur (ouvrir le jeu avec Microsoft Edge pour une voix d'homme naturelle, Internet necessaire) : voix de synthese (`LINES`), en anglais par defaut ou en francais, reglable ou coupee dans les reglages. Elle explique les regles a chaque compte a rebours (s'abonner et commenter), puis annonce debut, cadeaux, eliminations, duel final, turbo et podium des trois premiers. Il faut avoir clique une fois dans la page, et LIVE Studio doit capturer le son de l'ordinateur.
+Commentateur (ouvrir le jeu avec Microsoft Edge pour une voix d'homme naturelle, Internet necessaire) : voix de synthese (`LINES`), en anglais par defaut ou en francais, reglable ou coupee dans les reglages. Elle explique les regles a chaque compte a rebours (ecrire un commentaire), puis annonce debut, cadeaux, eliminations, duel final, turbo et podium des trois premiers. Il faut avoir clique une fois dans la page, et LIVE Studio doit capturer le son de l'ordinateur.
