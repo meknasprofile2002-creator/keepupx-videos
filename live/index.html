@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Spin battle</title>
+<meta name="claude:search" content="Automatic spinning-top battle for a live stream. Each new follower gets the same starting top with their profile photo, gifts make it stronger and change its shape and colours, the tops clash in a round stadium until one is left spinning, and the winner's photo fills the screen before the next battle starts by itself. Bold coral and yellow look, with a French control panel and test buttons. Also called a battle top arena or follower game.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;background:#ff5a4d;color:#2b0f2e;font:16px/1.4 system-ui,sans-serif;overflow:hidden}
+#g{display:block;height:100%;width:100%;object-fit:contain}
+#open{position:fixed;inset:0;width:100%;height:100%;background:none;border:0;opacity:0}
+#p{position:fixed;inset:auto 0 0;margin:auto;max-width:560px;max-height:36%;overflow:auto;background:#fff;border-radius:16px 16px 0 0;padding:10px 16px}
+#p[hidden]{display:none}
+#p div{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;align-items:center}
+#p button,input{font:inherit;min-height:44px;border-radius:10px;border:2px solid #2b0f2e;padding:0 12px;background:#fff;color:#2b0f2e}
+#p button{cursor:pointer;flex:1 1 auto}#p .main{background:#ffd23f;font-weight:700}
+button:focus-visible,input:focus-visible{outline:3px solid #2467ff}
+input{width:110px}p{margin:4px 0}
+</style></head><body>
+<canvas id="g" width="1080" height="1920" role="img" aria-label="Des toupies se battent dans une arène, la dernière qui tourne gagne"></canvas>
+<button id="open" aria-label="Afficher les réglages"></button>
+<section id="p" aria-label="Réglages">
+<div><button id="hide" class="main">Cacher les réglages</button><button id="snd">Activer le son</button></div>
+<p id="st" role="status">TikFinity : recherche…</p>
+<p>Essayer (photos de test) :</p>
+<div id="tests"></div>
+<div><label for="goal">Likes pour lancer le turbo</label><input id="goal" type="number" min="10" step="10" value="500"></div>
+<p>Touche l'écran ou appuie sur H pour revenir ici.</p>
+</section>
+<script>
+const $=i=>document.getElementById(i),cv=$('g'),c=cv.getContext('2d');
+const CX=540,CY=765,R=365,LOBBY=10,FILL=6,MAX=30,TAU=Math.PI*2,PK=[Math.PI/2,Math.PI*7/6,Math.PI*11/6],PW=.3;
+const INK='#2b0f2e',COL=['#ffd23f','#2467ff','#19b86b','#b14dff','#ff8a1f','#12b5d6','#ff4fa3','#e8304a'];
+const cl=(x,a,b)=>Math.max(a,Math.min(b,x));
+const mem=(k,v)=>{try{if(v===undefined)return +localStorage.getItem('spin-'+k)||0;localStorage.setItem('spin-'+k,v)}catch{return 0}};
+// nom : sans caracteres invisibles, 10 signes au plus
+const clean=s=>{const a=[...String(s||'').replace(/[\p{C}\p{M}]/gu,'').trim()];return a.slice(0,10).join('')||'Viewer'};
+
+// roster : les abonnes du live. Ils restent en jeu a chaque combat (les MAX plus recents).
+let state='lobby',timer=LOBBY,now=0,round=mem('round')+1,roster=new Map(),tops=[],out=[],bits=[],msgs=[],turbo=0,winner=null,likes=0,goal=mem('goal')||500,wins=new Map(),nc=0;
+
+function photo(url){if(!/^(https:\/\/|data:image\/)/.test(url||''))return null;const i=new Image();i.referrerPolicy='no-referrer';i.src=url;return i}
+// formes : rayon exterieur (0.72 a 1) selon l'angle
+const fr=(a,n)=>{const q=a*n/TAU;return q-Math.floor(q)},poly=n=>a=>Math.max(.72,Math.cos(Math.PI/n)/Math.cos(fr(a,n)*TAU/n-Math.PI/n)),tri=(a,n)=>Math.abs(fr(a,n)*2-1);
+const SHAPES={rose:a=>.76+.24*Math.abs(Math.sin(a*2.5)),lames:a=>1-.28*fr(a,3),shuriken:a=>1-.28*fr(a,4)**.6,scie:a=>1-.18*fr(a,12),etoile:a=>.72+.28*tri(a,5),etoile8:a=>.76+.24*tri(a,8),soleil:a=>.84+.16*tri(a,16),triangle:poly(3),carre:poly(4),hexagone:poly(6),croix:a=>tri(a,4)>.5?1:.74,engrenage:a=>tri(a,9)>.5?1:.85,helice:a=>.74+.26*Math.abs(Math.cos(a))**3,trefle:a=>.74+.26*Math.abs(Math.cos(a*1.5)),vague:a=>.88+.12*Math.sin(a*7),griffes:a=>.74+.26*fr(a,6)**3};
+const NAMES=Object.keys(SHAPES).filter(k=>k!=='lames'),PATH={};for(const k in SHAPES){const q=PATH[k]=new Path2D();for(let i=0;i<240;i++){const a=i/240*TAU,r=SHAPES[k](a);q.lineTo(Math.cos(a)*r,Math.sin(a)*r)}q.closePath()}
+const any=l=>l[Math.floor(Math.random()*l.length)];
+// tout le monde commence avec la meme toupie ; seul un cadeau change forme et couleurs
+const player=(id,name,url,bot)=>({id,name,bot,img:photo(url),col:'#2467ff',col2:'#dfe8ff',deco:0,shape:'lames',coins:0,lv:1});
+// cadeau : la toupie devient plus forte et change toujours de forme
+function gift(id,name,url,label,coins,n){id=String(id);if(!roster.has(id))follow(id,name,url);const p=roster.get(id);
+ p.coins+=cl(coins||1,1,1e5)*cl(Math.floor(n)||1,1,1e4);p.lv=Math.min(10,1+Math.floor(Math.log2(1+p.coins)));
+ let k=/rose/i.test(label)?0:[...String(label)].reduce((a,x)=>(a*31+x.codePointAt(0))%9973,7)%NAMES.length;if(NAMES[k]===p.shape)k=(k+1)%NAMES.length;p.shape=NAMES[k];
+ const h=k===0?345:(nc++*137.5)%360;p.col=`hsl(${h} 85% 56%)`;p.col2=`hsl(${(h+any([60,120,180,240]))%360} 90% 68%)`;p.deco=1+Math.floor(Math.random()*3);
+ const t=state==='play'&&tops.find(t=>t.id===id);if(t){Object.assign(t,{shape:p.shape,lv:p.lv,col:p.col,col2:p.col2,deco:p.deco});t.spin=Math.min(1,t.spin+.3);burst(t.x,t.y,24,500,[p.col,p.col2,'#fff'],9)}
+ if(msgs.length<8)msgs.push({p,t:p.name+': new shape, level '+p.lv+'!',a:0});beep(520,.3)}
+function follow(id,name,url){id=String(id);if(roster.has(id))return;const p=player(id,clean(name),url);roster.set(id,p);if(roster.size>MAX)roster.delete(roster.keys().next().value);
+ if(msgs.length<8)msgs.push({p,t:p.name+(state==='play'?' joins next battle!':' is in!'),a:0});beep(660,.2)}
+function like(n){likes+=cl(Math.floor(n)||0,0,1000);while(likes>=goal){likes-=goal;turbo=Math.min(20,turbo+8);if(msgs.length<8)msgs.push({t:'LIKES GOAL: TURBO!',a:0})}}
+
+function start(){const l=[...roster.values()];for(let i=1;l.length<FILL;i++)l.push(player('bot'+i,'Bot '+i,'',true));
+ const r=cl(R*.62/Math.sqrt(l.length),42,88);
+ tops=l.sort(()=>Math.random()-.5).map((p,i)=>{const a=i*2.4,d=R*.78*Math.sqrt((i+.5)/l.length);return{...p,r:r*(1+.03*(p.lv-1)),x:CX+Math.cos(a)*d,y:CY+Math.sin(a)*d,vx:-Math.sin(a)*380,vy:Math.cos(a)*380,spin:1,rot:Math.random()*6}});
+ out=[];winner=null;state='play'}
+function burst(x,y,n,v,cols,s){for(let i=0;i<n&&bits.length<400;i++){const a=Math.random()*TAU,q=v*(.3+Math.random());bits.push({x,y,vx:Math.cos(a)*q,vy:Math.sin(a)*q,c:cols[i%cols.length],a:0,l:s>9?2:.35,s:s*(.6+Math.random())})}}
+function win(b){winner=b;state='win';timer=7;if(!b.bot){const w=wins.get(b.id)||{n:0};w.n++;w.name=b.name;w.t=now;wins.set(b.id,w);if(wins.size>500)wins=new Map([...wins].sort((a,b)=>b[1].n-a[1].n).slice(0,100))}
+ burst(CX,CY,90,700,COL,14);beep(880,.4);round++;mem('round',round-1)}
+const DMG=.03;
+const dA=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));
+function ko(b){if(tops.length<2)return;tops.splice(tops.indexOf(b),1);b.ko=now;out.push(b);beep(180,.25)}
+function phys(dt){const f=turbo>0?1.6:1;
+ for(const b of tops){const x=b.x-CX,y=b.y-CY;b.vx+=(-x*3.2-y*1.1)*f*dt;b.vy+=(-y*3.2+x*1.1)*f*dt;const s=Math.hypot(b.vx,b.vy)||1,t=cl(s,180,900*f);b.vx*=t/s;b.vy*=t/s;b.x+=b.vx*dt;b.y+=b.vy*dt;b.spin-=.012*f*dt;b.rot+=(6+22*b.spin)*dt}
+ for(let i=0;i<tops.length;i++)for(let j=i+1;j<tops.length;j++){const a=tops[i],b=tops[j],x=b.x-a.x,y=b.y-a.y,d=Math.hypot(x,y)||.01,o=a.r+b.r-d;if(o<=0)continue;const nx=x/d,ny=y/d;a.x-=nx*o/2;a.y-=ny*o/2;b.x+=nx*o/2;b.y+=ny*o/2;
+  const v=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;if(v<0){const k=-v+90;a.vx-=nx*k;a.vy-=ny*k;b.vx+=nx*k;b.vy+=ny*k;const h=Math.min(1,-v/900);a.spin-=h*DMG*Math.random()/(1+.2*(a.lv-1));b.spin-=h*DMG*Math.random()/(1+.2*(b.lv-1));if(h>.12){burst(a.x+nx*a.r,a.y+ny*a.r,Math.ceil(h*10),420,['#fff','#ffd23f'],7);beep(900+Math.random()*500,.05)}}}
+ for(const b of [...tops]){const x=b.x-CX,y=b.y-CY,d=Math.hypot(x,y);if(b.spin<=0){ko(b);continue}if(d<R-b.r)continue;const an=Math.atan2(y,x),nx=x/d,ny=y/d,v=b.vx*nx+b.vy*ny;
+  // une poche : on sort seulement si on arrive vite
+  if(PK.some(k=>dA(an,k)<PW)&&v>560+25*b.lv&&tops.length>1){b.vx=nx*900;b.vy=ny*900;ko(b);continue}
+  b.x=CX+nx*(R-b.r);b.y=CY+ny*(R-b.r);if(v>0){b.vx-=1.8*v*nx;b.vy-=1.8*v*ny;b.spin-=.004}}
+ if(tops.length===1)win(tops[0])}
+function step(dt){now+=dt;turbo=Math.max(0,turbo-dt);if(msgs[0]){msgs[0].a+=dt;if(msgs[0].a>(msgs.length>3?1:2.2))msgs.shift()}
+ for(const b of out){b.x+=b.vx*dt;b.y+=b.vy*dt;b.vx*=1-2*dt;b.vy*=1-2*dt;b.rot+=4*dt}out=out.filter(b=>now-b.ko<.8);
+ for(const b of bits){b.a+=dt;b.vy+=500*dt;b.x+=b.vx*dt;b.y+=b.vy*dt}bits=bits.filter(b=>b.a<b.l);
+ if(state==='play'){const n=Math.max(1,Math.ceil(dt*150));for(let i=0;i<n&&state==='play';i++)phys(dt/n)}
+ else{timer-=dt;if(timer<=0){if(state==='win'){state='lobby';timer=LOBBY;tops=[]}else start()}}}
+
+let ac=null,on=false,lb=0;function beep(f,d){if(!on||ac.currentTime-lb<.04)return;lb=ac.currentTime;const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueAtTime(f,lb);o.frequency.exponentialRampToValueAtTime(f*(f<300?.4:1.4),lb+d);g.gain.setValueAtTime(.12,lb);g.gain.exponentialRampToValueAtTime(.001,lb+d);o.connect(g).connect(ac.destination);o.start();o.stop(lb+d)}
+
+// ---- Image ----
+const font=(s,w)=>c.font=`${w||900} ${s}px "Arial Black","Helvetica Neue",system-ui,sans-serif`;
+function txt(s,x,y,z,col,max,line){font(z);c.textAlign='center';c.textBaseline='middle';if(line){c.lineWidth=z*.2;c.lineJoin='round';c.strokeStyle=line;c.strokeText(s,x,y,max)}c.fillStyle=col;c.fillText(s,x,y,max)}
+const disc=(x,y,r,f)=>{c.fillStyle=f;c.beginPath();c.arc(x,y,r,0,TAU);c.fill()};
+const pill=(x,y,w,h,f,r=h/2)=>{c.fillStyle=f;c.beginPath();c.roundRect(x,y,w,h,r);c.fill()};
+function face(p,x,y,r){disc(x,y,r,'#fff');const i=p.img;if(i&&i.complete&&i.naturalWidth){const m=Math.min(i.naturalWidth,i.naturalHeight);c.save();c.beginPath();c.arc(x,y,r*.92,0,TAU);c.clip();c.drawImage(i,(i.naturalWidth-m)/2,(i.naturalHeight-m)/2,m,m,x-r,y-r,r*2,r*2);c.restore()}
+ else{disc(x,y,r*.92,p.col);txt(p.bot?p.name.slice(4):[...p.name][0].toUpperCase(),x,y+r*.06,r*1.05,'#fff',r*1.5,INK)}}
+// toupie vue de dessus : anneau d'acier a trois lames, photo au centre
+function top3(p,x,y,r,rot,spin,named){const w=spin<.3?(.3-spin)*r*.5:0;x+=Math.cos(now*14)*w;y+=Math.sin(now*14)*w;
+ c.globalAlpha*=.3;disc(x+r*.1,y+r*.18,r*.98,INK);c.globalAlpha=Math.min(1,c.globalAlpha/.3);
+ c.save();c.translate(x,y);c.rotate(rot);c.scale(r,r);const q=PATH[p.shape];c.fillStyle=p.col;c.fill(q);c.lineWidth=.07;c.lineJoin='round';c.strokeStyle=INK;c.stroke(q);
+ c.save();c.scale(.8,.8);c.rotate(.5);c.fillStyle=p.col2;c.fill(q);c.restore();
+ if(p.deco===1)for(let i=0;i<8;i++){const a=i*TAU/8;disc(Math.cos(a)*.69,Math.sin(a)*.69,.05,'#fff')}
+ if(p.deco===2){c.strokeStyle='#fff';c.lineWidth=.05;for(let i=0;i<3;i++){const a=i*TAU/3;c.beginPath();c.arc(0,0,.69,a,a+1.2);c.stroke()}}
+ if(p.deco===3){c.strokeStyle=INK;c.lineWidth=.05;for(let i=0;i<6;i++){const a=i*TAU/6;c.beginPath();c.moveTo(Math.cos(a)*.6,Math.sin(a)*.6);c.lineTo(Math.cos(a)*.74,Math.sin(a)*.74);c.stroke()}}
+ disc(0,0,.61,INK);disc(0,0,.57,p.lv>=7?'#ffd23f':p.lv>=4?'#ffb0d8':'#cfd6e4');c.restore();
+ face(p,x,y,r*.52);
+ if(p.lv>1&&r<200){disc(x+r*.72,y-r*.72,r*.3,INK);txt(String(p.lv),x+r*.72,y-r*.7,r*.36,'#ffd23f',r*.5)}
+ if(named){txt(p.name,x,y+r*.72,cl(r*.36,20,30),'#fff',r*2,INK);const bw=r*1.1;pill(x-bw/2,y+r*.98,bw,12,INK);if(spin>.03)pill(x-bw/2+2,y+r*.98+2,Math.max(8,(bw-4)*spin),8,spin>.5?'#5df08a':spin>.25?'#ffd23f':'#ff5a4d')}}
+function draw(){c.globalAlpha=1;c.fillStyle='#ff5a4d';c.fillRect(0,0,1080,1920);
+ c.fillStyle='#ff6f5c';for(let i=0;i<12;i++){const a=i*TAU/12+now*.03;c.beginPath();c.moveTo(CX,CY);c.arc(CX,CY,1500,a,a+TAU/24);c.fill()}
+ txt('SPIN BATTLE',540,300,84,'#fff',900,INK);
+ disc(CX,CY+16,R+26,'#c93a3a');disc(CX,CY,R+24,turbo>0&&now%.3<.15?'#ffd23f':'#fff');disc(CX,CY,R,'#7a1f4a');
+ for(const k of PK){c.fillStyle=INK;c.beginPath();c.arc(CX,CY,R+24,k-PW,k+PW);c.arc(CX,CY,R-10,k+PW,k-PW,true);c.fill()}
+ disc(CX,CY,R*.74,'#8a2854');disc(CX,CY,R*.46,'#9a3160');disc(CX,CY,R*.18,'#ad3d6e');
+ if(state==='lobby'){const l=[...roster.values()];txt('FOLLOW TO JOIN',540,570,62,'#ffd23f',600,INK);txt(String(Math.max(1,Math.ceil(timer))),540,690,140,'#fff',400,INK);
+  txt(l.length?l.length+(l.length>1?' followers in':' follower in'):'Get your own top',540,790,40,'#fff',560);l.slice(-5).forEach((p,i,a)=>top3(p,540+(i-(a.length-1)/2)*125,900,58,now*8,1,false))}
+ if(state==='play')for(const b of tops)top3(b,b.x,b.y,b.r,b.rot,b.spin,true);
+ for(const b of out){const q=cl((now-b.ko)/.8,0,1);c.globalAlpha=1-q;top3(b,b.x,b.y,b.r*(1-q*.4),b.rot,.1,false);c.globalAlpha=1}
+ for(const b of bits){c.fillStyle=b.c;c.fillRect(b.x,b.y,b.s,b.s*.7)}
+ if(state==='win'){const b=winner,z=cl((7-timer)*3,.2,1);top3(b,540,745,370*z,now*5,1,false);disc(540,745,268*z,INK);face(b,540,745,258*z);txt('WINNER',540,455,96,'#ffd23f',700,INK);txt(b.name,540,1040,92,'#fff',760,INK)}
+ const best=[...wins.values()].sort((a,b)=>b.n-a.n||a.t-b.t)[0];
+ pill(40,1176,310,58,INK);txt('Battle '+round,195,1206,30,'#fff',280);
+ pill(370,1176,340,58,'#ffd23f');txt(state==='play'?tops.length+' left':state==='win'?'Next battle soon':'New battle',540,1206,30,INK,300);
+ pill(730,1176,310,58,INK);txt(best?`Top: ${best.name} ${best.n}`:'Top: be first',885,1206,30,'#fff',280);
+ pill(40,1252,1000,44,INK);if(likes>0)pill(44,1256,Math.max(36,992*cl(likes/goal,0,1)),36,'#ff4fa3');txt(turbo>0?'TURBO!':`${likes} / ${goal} likes = turbo`,540,1275,26,'#fff',900);
+ if(msgs[0]&&state!=='win'){const m=msgs[0];pill(130,362,820,96,'#ffd23f');if(m.p)face(m.p,182,410,42);txt(m.t,m.p?575:540,412,42,INK,m.p?690:770)}
+ if(state==='play'&&!msgs[0]){pill(230,362,620,62,'#fff');txt(now%8<4?'Follow = your own top':'Gift = stronger + new shape',540,394,34,INK,580)}}
+let last=0;function loop(t){const d=Math.min(.1,(t-last)/1000||0);last=t;step(d);draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
+
+// ---- TikFinity (application sur le meme ordinateur) ----
+function receive(raw){let m;try{m=JSON.parse(raw)}catch{return}const d=m&&m.data||{},who=d.nickname||d.uniqueId,id=d.uniqueId||d.userId||who;if(!id&&m.event!=='like')return;
+ if(m.event==='follow')follow(id,who,d.profilePictureUrl);
+ else if(m.event==='gift'){if(+d.giftType===1&&!d.repeatEnd)return;/* serie en cours : comptee a la fin */gift(id,who,d.profilePictureUrl,d.giftName||'',+d.diamondCount,d.repeatCount)}
+ else if(m.event==='like')like(d.likeCount)}
+function connect(){let s;const again=()=>{$('st').textContent="TikFinity : pas connecté (normal pour un essai). Le jeu tourne quand même.";setTimeout(connect,5000)};
+ try{s=new WebSocket('ws://localhost:21213/')}catch{return again()}
+ s.onopen=()=>$('st').textContent='TikFinity : connecté';s.onmessage=e=>receive(e.data);s.onclose=again}
+connect();
+// photos de test dessinees ici, pour essayer sans TikTok
+function fake(n){const k=document.createElement('canvas');k.width=k.height=200;const x=k.getContext('2d'),h=n*67%360;x.fillStyle=`hsl(${h} 80% 70%)`;x.fillRect(0,0,200,200);x.fillStyle=`hsl(${h+180} 55% 35%)`;x.beginPath();x.arc(100,215,80,0,TAU);x.fill();x.fillStyle=['#ffd9b8','#c98a5e','#7a4a2c'][n%3];x.beginPath();x.arc(100,95,48,0,TAU);x.fill();x.fillStyle=INK;x.beginPath();x.arc(100,85,52,Math.PI,TAU);x.fill();return k.toDataURL()}
+let nt=0;const one=()=>{nt++;follow('t'+nt,'Test '+nt,fake(nt))};
+[['+1 abonné',one],['+5 abonnés',()=>{for(let i=0;i<5;i++)one()}],['Rose',()=>{if(!nt)one();gift('t'+nt,'Test '+nt,'','Rose',1,1)}],['Gros cadeau',()=>{if(!nt)one();gift('t'+nt,'Test '+nt,'','Galaxy',1000,1)}],['+100 likes',()=>like(100)],['Lancer maintenant',()=>{if(state!=='play')start()}],['Tout effacer',()=>{roster.clear();wins.clear();msgs=[]}]].forEach(([n,f])=>{const b=document.createElement('button');b.textContent=n;b.onclick=f;$('tests').append(b)});
+const panel=v=>{$('p').hidden=!v};$('hide').onclick=()=>{panel(false);$('hide').blur()};$('open').onclick=()=>panel(true);
+addEventListener('keydown',e=>{if(e.key.toLowerCase()==='h'&&!e.repeat)panel($('p').hidden)});
+$('snd').onclick=()=>{try{ac=ac||new AudioContext();ac.resume();on=!on;$('snd').textContent=on?'Couper le son':'Activer le son'}catch{$('snd').textContent='Son indisponible'}};
+$('goal').value=goal;$('goal').onchange=()=>{goal=cl(Math.floor(+$('goal').value)||500,10,1e6);$('goal').value=goal;mem('goal',goal);like(0)};
+</script></body></html>
