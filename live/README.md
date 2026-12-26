@@ -3,7 +3,7 @@
 `index.html` s'ouvre dans Chrome, sans installation. Garder `three.min.js` (three.js r128, licence MIT, moteur 3D) dans le meme dossier. Les combats s'enchainent seuls.
 
 - Nouvel abonne : sa toupie entre au prochain combat et reste pour tout le live (30 toupies au plus, les plus recentes). Toutes les toupies de depart sont identiques.
-- Cadeau : la toupie de l'envoyeur change de forme et de couleurs, et devient plus forte (niveau 1 a 10). S'il n'a pas encore de toupie, il en recoit une.
+- Cadeau : la toupie de l'envoyeur change de forme et de couleurs, et devient plus forte (niveau 1 a 10). L'effet dure 3 manches (`KEEP`), puis la toupie redevient normale. Un nouveau cadeau relance les 3 manches. S'il n'a pas encore de toupie, il en recoit une.
 - Objectif de likes : 8 secondes de turbo.
 - Gagnant : sa photo de profil en grand. Aucun lot.
 
