@@ -12,7 +12,7 @@ html,body{height:100%;margin:0;background:#ff5a4d;color:#2b0f2e;font:16px/1.4 sy
 #p{position:fixed;inset:auto 0 0;margin:auto;max-width:560px;max-height:36%;overflow:auto;background:#fff;border-radius:16px 16px 0 0;padding:10px 16px}
 #p[hidden]{display:none}
 #p div{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;align-items:center}
-#p button,select,input{font:inherit;min-height:44px;border-radius:10px;border:2px solid #2b0f2e;padding:0 12px;background:#fff;color:#2b0f2e}
+#p select{max-width:100%}#p button,select,input{font:inherit;min-height:44px;border-radius:10px;border:2px solid #2b0f2e;padding:0 12px;background:#fff;color:#2b0f2e}
 #p button{cursor:pointer;flex:1 1 auto}#p .main{background:#ffd23f;font-weight:700}
 button:focus-visible,input:focus-visible{outline:3px solid #2467ff}
 input{width:110px}p{margin:4px 0}summary{min-height:44px;padding-top:10px;cursor:pointer}textarea{width:100%;font:13px/1.4 monospace}
@@ -25,7 +25,7 @@ input{width:110px}p{margin:4px 0}summary{min-height:44px;padding-top:10px;cursor
 <p id="last"></p>
 <p id="mode"></p>
 <details><summary>Diagnostic (derniers messages reçus)</summary><textarea id="log" readonly rows="6" aria-label="Derniers messages reçus"></textarea></details>
-<div><label for="lang">Voix du commentateur</label><select id="lang"><option value="fr">Français</option><option value="en">Anglais</option><option value="non">Coupée</option></select><button id="vtest">Tester la voix</button></div>
+<div><label for="lang">Voix du commentateur</label><select id="lang"><option value="fr">Français</option><option value="en">Anglais</option><option value="non">Coupée</option></select><select id="voix" aria-label="Choix de la voix"></select><button id="vtest">Tester la voix</button></div>
 <p id="vst" role="status"></p>
 <p>Essayer (photos de test) :</p>
 <div id="tests"></div>
@@ -86,11 +86,17 @@ function say(force,key,...a){if(!synth||lang==='non')return;const t=any(LINES[ke
  speak()}
 function hush(){talking=0;synth.cancel()}
 function speak(){if(talking||!talk.length)return;const x=talk.shift();if(now-x.at>15)return speak();
- const u=new SpeechSynthesisUtterance(x.t),l=synth.getVoices().filter(v=>v.lang.toLowerCase().startsWith(lang)),id=talking=Math.random()+1;
- u.lang=lang==='fr'?'fr-FR':'en-US';const v=l.find(v=>v.localService&&v.lang.replace('_','-')===u.lang)||l.find(v=>v.localService)||l[0];if(v)u.voice=v;u.rate=1.12;u.pitch=1.05;
+ const u=new SpeechSynthesisUtterance(x.t),id=talking=Math.random()+1;
+ u.lang=lang==='fr'?'fr-FR':'en-US';const v=choix();if(v){u.voice=v;u.lang=v.lang}u.rate=1.08;u.pitch=1;
  const end=()=>{if(talking!==id)return;talking=0;said=now;speak()};u.onend=u.onerror=end;setTimeout(end,14000);/* si le navigateur oublie de prevenir */synth.speak(u)}
-function voices(){if(!synth)return $('vst').textContent='Voix indisponible dans ce navigateur';if(lang==='non')return $('vst').textContent='';const l=synth.getVoices();
- $('vst').textContent=l.length&&!l.some(v=>v.lang.toLowerCase().startsWith(lang))?'Aucune voix dans cette langue sur cet ordinateur : ajoute-la dans Paramètres Windows, Heure et langue, Voix.':''}
+// choix de la voix : d'abord un homme, puis une voix naturelle (Edge), puis l'accent de France ou des Etats-Unis
+let pref='';const HOMME=/\b(henri|r[eé]my|remy\w*|paul|thomas|claude|alain|antoine|thierry|jean|nicolas|fabrice|guy|andrew\w*|brian\w*|christopher|eric|roger|steffan|ryan|david|mark|george|james|daniel)\b/i,NATUREL=/natural|online/i;
+const note=v=>(HOMME.test(v.name)?4:0)+(NATUREL.test(v.name)?2:0)+(/^(fr.fr|en.us)$/i.test(v.lang)?1:0);
+const liste=()=>synth.getVoices().filter(v=>v.lang.toLowerCase().startsWith(lang)).sort((a,b)=>note(b)-note(a));
+const choix=()=>{const l=liste();return l.find(v=>v.name===pref)||l[0]};
+function voices(){const e=$('voix'),m=$('vst');if(!synth)return m.textContent='Voix indisponible dans ce navigateur';e.hidden=lang==='non';if(lang==='non')return m.textContent='';const l=liste(),v=choix();
+ e.replaceChildren(...l.map(v=>new Option(v.name.replace(/^Microsoft /,'')+(HOMME.test(v.name)?' (homme)':''),v.name)));if(v)e.value=v.name;
+ m.textContent=!synth.getVoices().length?'':!v?'Aucune voix dans cette langue ici. Ouvre le jeu avec Microsoft Edge.':HOMME.test(v.name)&&NATUREL.test(v.name)?'Voix naturelle d\'homme.':'Pour une voix d\'homme naturelle, ouvre le jeu avec Microsoft Edge (Internet nécessaire).'}
 function gift(id,name,url,label,coins,n){id=String(id);const p=known(id,name,url);
  p.coins+=cl(coins||1,1,1e5)*cl(Math.floor(n)||1,1,1e4);p.lv=Math.min(10,1+Math.floor(Math.log2(1+p.coins)));
  let k=/rose/i.test(label)?0:[...String(label)].reduce((a,x)=>(a*31+x.codePointAt(0))%9973,7)%NAMES.length;if(NAMES[k]===p.shape)k=(k+1)%NAMES.length;p.shape=NAMES[k];
@@ -295,6 +301,7 @@ let nt=0;const one=()=>{nt++;follow('t'+nt,'Test '+nt,fake(nt))};
 const panel=v=>{$('p').hidden=!v};$('hide').onclick=()=>{panel(false);$('hide').blur()};$('open').onclick=()=>panel(true);
 addEventListener('keydown',e=>{if(e.key.toLowerCase()==='h'&&!e.repeat)panel($('p').hidden)});
 $('lang').onchange=()=>{lang=$('lang').value;talk=[];if(synth)hush();voices();try{localStorage.setItem('spin-lang',lang)}catch{}};try{const l=localStorage.getItem('spin-lang');if(/^(fr|en|non)$/.test(l))$('lang').value=lang=l}catch{}
+try{pref=localStorage.getItem('spin-voix')||''}catch{}$('voix').onchange=()=>{pref=$('voix').value;try{localStorage.setItem('spin-voix',pref)}catch{}voices();say(2,'gift','Test')};
 if(synth)synth.onvoiceschanged=voices;voices();$('vtest').onclick=()=>say(2,'gift','Test');
 $('snd').onclick=()=>{try{ac=ac||new AudioContext();ac.resume();on=!on;$('snd').textContent=on?'Couper le son':'Activer le son'}catch{$('snd').textContent='Son indisponible'}};
 $('goal').value=goal;$('goal').onchange=()=>{goal=cl(Math.floor(+$('goal').value)||500,10,1e6);$('goal').value=goal;mem('goal',goal);like(0)};
