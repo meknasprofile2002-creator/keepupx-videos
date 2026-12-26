@@ -23,3 +23,5 @@ Classement : nombre de victoires, podium toujours visible et top 5 entre les com
 Une personne qui ne joue pas 5 manches d'affilee (`MISS`) disparait du classement ; ses victoires reviennent quand elle rejoue. TikTok ne signale en general pas les departs.
 
 Cadeau : le donateur (anneau bleu) ne sort pas dans la premiere moitie du combat, puis evite chaque elimination avec une probabilite qui monte avec les pieces (`GUARD`). Mesure a 10 toupies, un seul donateur : environ 10 % de victoires sans cadeau, 30 % avec 1 piece, 50 % avec 10, 80 % avec 20, 86 % avec 100. Ce sont des moyennes de simulation, a ne pas promettre aux spectateurs.
+
+Turbo : 8 secondes de combat plus rapide avec toupies lumineuses et projecteurs. Il est garde pour le combat suivant si l'objectif de likes tombe entre deux combats. Pas de clignotement rapide.
