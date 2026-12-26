@@ -32,7 +32,7 @@ input{width:110px}p{margin:4px 0}summary{min-height:44px;padding-top:10px;cursor
 <script src="three.min.js"></script>
 <script>
 const $=i=>document.getElementById(i),cv=$('g'),c=cv.getContext('2d');
-const CX=540,CY=765,R=480,LOBBY=15,FILL=6,MAX=30,TAU=Math.PI*2,PK=[Math.PI/2,Math.PI*7/6,Math.PI*11/6],PW=.3;
+const CX=540,CY=765,R=620,LOBBY=15,FILL=6,MAX=30,TAU=Math.PI*2,PK=[Math.PI/2,Math.PI*7/6,Math.PI*11/6],PW=.3;
 const INK='#2b0f2e',COL=['#ffd23f','#2467ff','#19b86b','#b14dff','#ff8a1f','#12b5d6','#ff4fa3','#e8304a'];
 const cl=(x,a,b)=>Math.max(a,Math.min(b,x));
 const mem=(k,v)=>{try{if(v===undefined)return +localStorage.getItem('spin-'+k)||0;localStorage.setItem('spin-'+k,v)}catch{return 0}};
@@ -60,7 +60,7 @@ function gift(id,name,url,label,coins,n){id=String(id);const p=known(id,name,url
  p.coins+=cl(coins||1,1,1e5)*cl(Math.floor(n)||1,1,1e4);p.lv=Math.min(10,1+Math.floor(Math.log2(1+p.coins)));
  let k=/rose/i.test(label)?0:[...String(label)].reduce((a,x)=>(a*31+x.codePointAt(0))%9973,7)%NAMES.length;if(NAMES[k]===p.shape)k=(k+1)%NAMES.length;p.shape=NAMES[k];
  const h=k===0?345:(nc++*137.5)%360;p.col=`hsl(${h}, 85%, 52%)`;p.col2=`hsl(${(h+any([60,120,180,240]))%360}, 90%, 64%)`;p.deco=1+Math.floor(Math.random()*3);
- const t=state==='play'&&tops.find(t=>t.id===id);p.left=KEEP;p.used=!!t;if(!t)enter(id,name,url);/* pas en jeu : inscrite au prochain combat, les manches comptent a partir de la */if(t){t.left=KEEP;t.saves=SAVES;Object.assign(t,{shape:p.shape,lv:p.lv,col:p.col,col2:p.col2,deco:p.deco});t.spin=Math.min(1,t.spin+.3);burst(t.x,t.y,24,500,[p.col,p.col2,'#fff'],9)}
+ const t=state==='play'&&tops.find(t=>t.id===id);p.left=KEEP;p.used=!!t;if(!t)enter(id,name,url);/* pas en jeu : inscrite au prochain combat, les manches comptent a partir de la */if(t){t.left=KEEP;t.coins=p.coins;Object.assign(t,{shape:p.shape,lv:p.lv,col:p.col,col2:p.col2,deco:p.deco});t.spin=Math.min(1,t.spin+.3);burst(t.x,t.y,24,500,[p.col,p.col2,'#fff'],9)}
  if(msgs.length<8)msgs.push({p,t:p.name+': level '+p.lv+' for '+KEEP+' battles!',a:0});beep(520,.3)}
 function known(id,name,url){let p=roster.get(id);if(!p){p=player(id,clean(name),url);roster.set(id,p);
   if(roster.size>500)for(const[k,q]of roster)if(k!==id&&!ready.has(k)&&!q.left){roster.delete(k);break}}
@@ -74,14 +74,14 @@ function like(n){likes+=cl(Math.floor(n)||0,0,1000);while(likes>=goal){likes-=go
 
 function start(){const ids=[...ready].slice(0,MAX),l=ids.map(k=>roster.get(k));for(const k of ids)ready.delete(k);for(const p of l)p.used=p.left>0;for(let i=1;l.length<FILL;i++)l.push(player('bot'+i,'Bot '+i,'',true));
  const r=cl(226/Math.sqrt(l.length),50,90);
- tops=l.sort(()=>Math.random()-.5).map((p,i)=>{const a=i*2.4,d=R*.78*Math.sqrt((i+.5)/l.length);return{...p,saves:p.left>0?SAVES:0,r:r*(1+.02*(p.lv-1)),x:CX+Math.cos(a)*d,y:CY+Math.sin(a)*d,vx:Math.cos(a*7)*450,vy:Math.sin(a*7)*450,spin:1,rot:Math.random()*6}});
+ tops=l.sort(()=>Math.random()-.5).map((p,i)=>{const a=i*2.4,d=R*.78*Math.sqrt((i+.5)/l.length);return{...p,r:r*(1+.02*(p.lv-1)),x:CX+Math.cos(a)*d,y:CY+Math.sin(a)*d,vx:Math.cos(a*7)*450,vy:Math.sin(a*7)*450,spin:1,rot:Math.random()*6}});
  cast=new Set(tops.map(t=>t.id));attend();out=[];winner=null;state='play';began=now;crowd=Math.min(1,6/tops.length)}/* crowd : moins d'usure par choc quand l'arene est pleine */
 function burst(x,y,n,v,cols,s){for(let i=0;i<n&&bits.length<400;i++){const a=Math.random()*TAU,q=v*(.3+Math.random());bits.push({x,y,h:Math.random(),vx:Math.cos(a)*q,vy:Math.sin(a)*q,c:cols[i%cols.length],a:0,l:s>9?2:.35,s:s*(.6+Math.random())})}}
 function win(b){wear();for(const w of wins.values())if(!cast.has(w.id))w.miss=(w.miss||0)+1;winner=b;state='win';timer=7;if(!b.bot){const w=wins.get(b.id)||{id:b.id,n:0};w.n++;w.miss=0;w.gone=false;w.name=b.name;w.t=Date.now();w.img=b.img||w.img;w.col=b.col;wins.set(b.id,w)}saveWins();
  burst(CX,CY,90,700,COL,14);beep(880,.4);round++;mem('round',round-1)}
-const DMG=.012,WEAR=.008;let EJ=980,began=0,crowd=1;// vitesse d'ejection ; personne ne sort pendant les 6 premieres secondes ; apres 60 s la fatigue s'accelere
+const DMG=.012,WEAR=.01;let EJ=980,began=0,crowd=1;// vitesse d'ejection ; personne ne sort pendant les 6 premieres secondes ; apres 60 s la fatigue s'accelere
 // obstacles : six plots colles au mur (cassent les tours le long du bord) et trois qui se deplacent au milieu
-const BUMP=[];for(const k of PK)for(const o of[-.36,.36])BUMP.push({a:k+Math.PI/3+o,d:R*.9,r:46,w:0,hit:-9});for(let i=0;i<3;i++)BUMP.push({a:i*TAU/3,d:R*.47,r:40,w:.4,hit:-9});
+const BUMP=[];for(const k of PK)for(const o of[-.36,.36])BUMP.push({a:k+Math.PI/3+o,d:R*.925,r:40,w:0,hit:-9});for(let i=0;i<3;i++)BUMP.push({a:i*TAU/3,d:R*.36,r:34,w:.4,hit:-9});
 const place=()=>{for(const o of BUMP){const a=o.a+o.w*now;o.x=CX+Math.cos(a)*o.d;o.y=CY+Math.sin(a)*o.d}};place();
 // classement du live : garde si la page est rechargee, remis a zero apres 12 h sans victoire
 // On sort du classement apres MISS manches d'affilee sans jouer, ou si TikFinity signale un depart (TikTok ne l'annonce en general pas).
@@ -94,19 +94,24 @@ function saveWins(){if(wins.size>500)wins=new Map(everyone().slice(0,100).map(w=
 try{const l=JSON.parse(localStorage.getItem('spin-wins')||'[]');if(Array.isArray(l)&&l.length&&Date.now()-Math.max(...l.map(w=>+w.t||0))<432e5)for(const w of l)if(w&&w.id&&+w.n>0)wins.set(w.id,{id:w.id,n:+w.n,name:clean(w.name),t:+w.t,miss:+w.miss||0,gone:!!w.gone,col:String(w.col),img:photo(w.url)})}catch{}
 const dA=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));
 function ko(b){if(tops.length<2)return;tops.splice(tops.indexOf(b),1);b.ko=now;out.push(b);beep(180,.25)}
-// cadeau : boucliers a chaque combat (un bouclier evite une elimination) et un peu plus de resistance par niveau
-const SAVES=1,GRIP=6,tough=b=>1+.05*(b.lv-1);
-function saved(b){if(!(b.saves>0))return false;b.saves--;b.spin=Math.max(b.spin,.3);b.flash=now;burst(b.x,b.y,16,480,['#5ff0ff','#fff'],8);beep(1200,.2);return true}
+// cadeau : le bouclier. Un donateur ne peut pas sortir dans la premiere moitie du combat (tant qu'il reste des toupies sans cadeau) ; ensuite, chaque elimination est evitee avec la probabilite guard(pieces).
+// Plus il a donne de pieces, plus guard est grand (points mesures par simulation, relies en ligne droite sur une echelle log).
+const GUARD=[[1,.2],[10,.44],[20,.74],[100,.88],[1000,.95]];
+function guard(n){if(n<=1)return GUARD[0][1];for(let i=1;i<GUARD.length;i++){const[a,x]=GUARD[i-1],[b,y]=GUARD[i];if(n<=b)return x+(y-x)*Math.log(n/a)/Math.log(b/a)}return GUARD[GUARD.length-1][1]}
+// apres 75 s les boucliers faiblissent, pour qu'un combat entre gros donateurs se termine
+function saved(b){if(!(b.left>0))return false;const early=tops.length>cast.size/2&&tops.some(t=>!t.left);if(!early&&Math.random()>=guard(b.coins)*cl((105-now+began)/30,0,1))return false;b.spin=Math.max(b.spin,early?.05:.25);
+ if(now-(b.flash??-9)>.3){b.flash=now;burst(b.x,b.y,16,480,['#5ff0ff','#fff'],8);beep(1200,.2)}return true}
 function phys(dt){const f=turbo>0?1.6:1,sw=Math.sin(now*1.3)*.9;place();
  for(const b of tops){const x=b.x-CX,y=b.y-CY;b.vx+=(-x*2.8-y*sw)*f*dt;b.vy+=(-y*2.8+x*sw)*f*dt;const s=Math.hypot(b.vx,b.vy)||1,t=cl(s,260,1100*f);b.vx*=t/s;b.vy*=t/s;b.x+=b.vx*dt;b.y+=b.vy*dt;b.spin-=WEAR*f*(now-began>60?4:1)*dt;b.rot+=(6+22*b.spin)*dt}
  for(let i=0;i<tops.length;i++)for(let j=i+1;j<tops.length;j++){const a=tops[i],b=tops[j],x=b.x-a.x,y=b.y-a.y,d=Math.hypot(x,y)||.01,o=a.r+b.r-d;if(o<=0)continue;const nx=x/d,ny=y/d;a.x-=nx*o/2;a.y-=ny*o/2;b.x+=nx*o/2;b.y+=ny*o/2;
-  const v=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;if(v<0){const k=-v+90;a.vx-=nx*k;a.vy-=ny*k;b.vx+=nx*k;b.vy+=ny*k;const h=Math.min(1,-v/900);a.spin-=h*DMG*crowd*Math.random()/tough(a);b.spin-=h*DMG*crowd*Math.random()/tough(b);if(h>.12){burst(a.x+nx*a.r,a.y+ny*a.r,Math.ceil(h*10),420,['#fff','#ffd23f'],7);beep(900+Math.random()*500,.05)}}}
+  const v=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;if(v<0){const k=-v+90;a.vx-=nx*k;a.vy-=ny*k;b.vx+=nx*k;b.vy+=ny*k;const h=Math.min(1,-v/900);a.spin-=h*DMG*crowd*Math.random();b.spin-=h*DMG*crowd*Math.random();if(h>.12){burst(a.x+nx*a.r,a.y+ny*a.r,Math.ceil(h*10),420,['#fff','#ffd23f'],7);beep(900+Math.random()*500,.05)}}}
  for(const b of [...tops]){const x=b.x-CX,y=b.y-CY,d=Math.hypot(x,y);if(b.spin<=0&&!saved(b)){ko(b);continue}if(d<R-b.r)continue;const an=Math.atan2(y,x),nx=x/d,ny=y/d,v=b.vx*nx+b.vy*ny;
   // une poche : on sort seulement si on arrive vite
-  if(PK.some(k=>dA(an,k)<PW)&&now-began>6&&v>EJ+GRIP*b.lv&&tops.length>1&&!saved(b)){b.vx=nx*900;b.vy=ny*900;ko(b);continue}
-  b.x=CX+nx*(R-b.r);b.y=CY+ny*(R-b.r);if(v>0){b.vx-=1.8*v*nx;b.vy-=1.8*v*ny;b.spin-=.004}}
+  if(PK.some(k=>dA(an,k)<PW)&&now-began>6&&v>EJ&&tops.length>1&&!saved(b)){b.vx=nx*900;b.vy=ny*900;ko(b);continue}
+  b.x=CX+nx*(R-b.r);b.y=CY+ny*(R-b.r);if(v>0){b.vx-=1.8*v*nx;b.vy-=1.8*v*ny;if(now-(b.wt??-9)>.3){b.wt=now;b.spin-=.004}}}
  for(const b of tops)for(const o of BUMP){const x=b.x-o.x,y=b.y-o.y,d=Math.hypot(x,y)||.01,q=b.r+o.r-d;if(q<=0)continue;const nx=x/d,ny=y/d,v=b.vx*nx+b.vy*ny;b.x+=nx*q;b.y+=ny*q;
-  if(v<0){const k=-1.9*v+120,t=(Math.random()-.5)*.9;b.vx+=nx*k;b.vy+=ny*k;const X=b.vx;b.vx=X*Math.cos(t)-b.vy*Math.sin(t);b.vy=X*Math.sin(t)+b.vy*Math.cos(t);if(now-o.hit>.15){o.hit=now;beep(420,.06)}}}
+  if(v<0){const k=-1.9*v+120,t=(Math.random()-.5)*.9;b.vx+=nx*k;b.vy+=ny*k;const X=b.vx;b.vx=X*Math.cos(t)-b.vy*Math.sin(t);b.vy=X*Math.sin(t)+b.vy*Math.cos(t);b.jam=(now-(b.jt??-9)<.5?b.jam:0)+1;b.jt=now;if(b.jam>=4){const c=Math.hypot(b.x-CX,b.y-CY)||1,g=c>R*.5?-1:1;b.vx=(b.x-CX)/c*g*620;b.vy=(b.y-CY)/c*g*620;b.jam=0}
+   if(now-o.hit>.15){o.hit=now;beep(420,.06)}}}
  if(tops.length===1)win(tops[0])}
 function step(dt){now+=dt;turbo=Math.max(0,turbo-dt);if(msgs[0]){msgs[0].a+=dt;if(msgs[0].a>(msgs.length>3?1:2.2))msgs.shift()}
  for(const b of out){b.x+=b.vx*dt;b.y+=b.vy*dt;b.vx*=1-2*dt;b.vy*=1-2*dt;b.rot+=4*dt}out=out.filter(b=>now-b.ko<1.1);
@@ -125,12 +130,12 @@ function face(p,x,y,r){disc(x,y,r,'#fff');const i=p.img;if(i&&i.complete&&i.natu
  else{disc(x,y,r*.92,p.col);txt(p.bot?p.name.slice(4):[...p.name][0].toUpperCase(),x,y+r*.06,r*1.05,'#fff',r*1.5,INK)}}
 // ---- 3D : le relief est calcule par three.js, puis pose sur l'image ; photos et textes par-dessus ----
 const GW=1080,GH=960,GY=318,S=R/100;let gl=null,scene,cam;const meshes=new Map(),GEO={};
-const bowl=d=>.035*d*d;// hauteur du sol selon la distance au centre
+const bowl=d=>.026*d*d;// hauteur du sol selon la distance au centre
 function mat(col,m=.25,r=.38){return new THREE.MeshStandardMaterial({color:new THREE.Color(col).convertSRGBToLinear(),metalness:m,roughness:r})}
 function mesh(g,m,y=0){const o=new THREE.Mesh(g,m);o.position.y=y;o.castShadow=o.receiveShadow=true;return o}
 function init3d(){gl=new THREE.WebGLRenderer({alpha:true,antialias:true});gl.setSize(GW,GH,false);gl.outputEncoding=THREE.sRGBEncoding;gl.shadowMap.enabled=true;gl.shadowMap.type=THREE.PCFSoftShadowMap;
- scene=new THREE.Scene();cam=new THREE.PerspectiveCamera(30,GW/GH,1,60);const e=1.1,D=19.3;cam.position.set(0,Math.sin(e)*D,Math.cos(e)*D);cam.lookAt(0,-.05,.1);cam.updateMatrixWorld();
- scene.add(new THREE.HemisphereLight('#fff3ea','#7a1f4a',.75));const l=new THREE.DirectionalLight('#ffffff',.95);l.position.set(-4,10,-3);l.castShadow=true;l.shadow.mapSize.set(1024,1024);Object.assign(l.shadow.camera,{left:-7,right:7,top:7,bottom:-7,near:1,far:28});l.shadow.bias=-.0008;l.shadow.normalBias=.03;scene.add(l);
+ scene=new THREE.Scene();cam=new THREE.PerspectiveCamera(30,GW/GH,1,80);const e=1.1,D=24.9;cam.position.set(0,Math.sin(e)*D,Math.cos(e)*D);cam.lookAt(0,-.05,.1);cam.updateMatrixWorld();
+ scene.add(new THREE.HemisphereLight('#fff3ea','#7a1f4a',.75));const l=new THREE.DirectionalLight('#ffffff',.95);l.position.set(-5,13,-4);l.castShadow=true;l.shadow.mapSize.set(1024,1024);Object.assign(l.shadow.camera,{left:-9,right:9,top:9,bottom:-9,near:1,far:32});l.shadow.bias=-.0008;l.shadow.normalBias=.03;scene.add(l);
  const f=new THREE.DirectionalLight('#ffd0a0',.3);f.position.set(5,5,8);scene.add(f);
  [[0,.18,'#d8588f'],[.18,.46,'#a83268'],[.46,.74,'#8a2456'],[.74,1.02,'#6b1845']].forEach(([a,b,col])=>{const pts=[];for(let i=0;i<=10;i++){const d=(a+(b-a)*i/10)*S;pts.push(new THREE.Vector2(d,bowl(d)))}const m=mat(col,.1,.5);m.side=THREE.DoubleSide;const o=mesh(new THREE.LatheGeometry(pts,96),m);o.castShadow=false;scene.add(o)});
  const top=bowl(S);const arc=(a,b,r0,r1,h,y,col)=>{const q=new THREE.Shape();q.absarc(0,0,r1,a,b,false);q.absarc(0,0,r0,b,a,true);const o=mesh(new THREE.ExtrudeGeometry(q,{depth:h,bevelEnabled:true,bevelSize:.03,bevelThickness:.03,bevelSegments:2,curveSegments:40}),col);o.rotation.x=Math.PI/2;o.position.y=y+h;return o};
@@ -148,13 +153,13 @@ function build(p){const g=new THREE.Group(),tilt=new THREE.Group(),spin=new THRE
  GEO.ring=GEO.ring||new THREE.TorusGeometry(1.12,.06,10,48).rotateX(Math.PI/2);build.sh=build.sh||new THREE.MeshBasicMaterial({color:'#5ff0ff'});const ring=new THREE.Mesh(GEO.ring,build.sh);ring.position.y=.45;tilt.add(ring);
  tilt.add(spin);g.add(tilt);scene.add(g);return{g,tilt,spin,ring,mats:[m1,m2],sig:p.shape+p.col+p.lv}}
 // place une toupie ; x et y sont ceux du jeu
-function put(key,p,x,y,r,rot,o={}){let m=meshes.get(key);if(m&&m.sig!==p.shape+p.col+p.lv){drop(key);m=null}if(!m)meshes.set(key,m=build(p));m.used=true;m.r=r/100;m.ring.visible=p.saves===undefined?p.left>0:p.saves>0;const X=(x-CX)/100,Z=(y-CY)/100,d=Math.hypot(X,Z);
+function put(key,p,x,y,r,rot,o={}){let m=meshes.get(key);if(m&&m.sig!==p.shape+p.col+p.lv){drop(key);m=null}if(!m)meshes.set(key,m=build(p));m.used=true;m.r=r/100;m.ring.visible=p.left>0;const X=(x-CX)/100,Z=(y-CY)/100,d=Math.hypot(X,Z);
  m.g.position.set(X,bowl(Math.min(d,S))+(o.up||0),Z);m.g.scale.setScalar(r/100);const w=o.wob||0;m.tilt.rotation.set((o.tx||0)+Math.sin(now*9)*w-Z*.05,0,X*.05+Math.cos(now*9)*w);m.spin.rotation.y=-rot;return m}
 function drop(k){const m=meshes.get(k);scene.remove(m.g);m.mats.forEach(x=>x.dispose());meshes.delete(k)}
 const V=()=>new THREE.Vector3();function px(v){v.project(cam);return[(v.x+1)*GW/2,GY+(1-v.y)*GH/2]}
 // pose la photo a plat sur le dessus de la toupie, dans la bonne perspective
 function lay(p,m){const q=(x,z)=>px(m.tilt.localToWorld(V().set(x,.865,z))),[x,y]=q(0,0),a=q(.5,0),b=q(0,.5);c.save();c.transform((a[0]-x)/100,(a[1]-y)/100,(b[0]-x)/100,(b[1]-y)/100,x,y);face(p,0,0,100);c.restore();return[x,y]}
-function label(b,m){const[x,y]=px(V().set(m.g.position.x,m.g.position.y+m.r*.35,m.g.position.z+m.r)),r=b.r;txt(b.name,x,y+6,cl(r*.38,22,32),'#fff',r*2.2,INK);const w=r*1.1;pill(x-w/2,y+24,w,12,INK);if(b.spin>.03)pill(x-w/2+2,y+26,Math.max(8,(w-4)*b.spin),8,b.spin>.5?'#5df08a':b.spin>.25?'#ffd23f':'#ff5a4d')
+function label(b,m){const[x,y]=px(V().set(m.g.position.x,m.g.position.y+m.r*.35,m.g.position.z+m.r)),r=b.r*.85;txt(b.name,x,y+6,cl(r*.38,22,32),'#fff',r*2.2,INK);const w=r*1.1;pill(x-w/2,y+24,w,12,INK);if(b.spin>.03)pill(x-w/2+2,y+26,Math.max(8,(w-4)*b.spin),8,b.spin>.5?'#5df08a':b.spin>.25?'#ffd23f':'#ff5a4d')
  if(b.lv>1){const[X,Y]=px(V().set(m.g.position.x+m.r*.75,m.g.position.y+m.r,m.g.position.z-m.r*.6));disc(X,Y,20,INK);txt(String(b.lv),X,Y+1,24,'#ffd23f',34);for(let i=0;i<b.left;i++){const q=x+(i-(b.left-1)/2)*20;disc(q,y+48,8,INK);disc(q,y+48,5.5,'#ffd23f')}}}
 const MEDAL=['#ffd23f','#dfe6f2','#f0a266'];
 function podium(l){for(let i=0;i<3;i++){const x=40+i*340,w=l[i];pill(x,1224,320,66,MEDAL[i]);txt(String(i+1),x+30,1259,36,INK,40);if(w){face(w,x+78,1257,27);txt(w.name,x+186,1259,28,INK,146);disc(x+288,1257,24,INK);txt(String(w.n),x+288,1259,26,'#fff',40)}else txt('Free spot',x+180,1259,28,INK,200)}}
@@ -162,10 +167,10 @@ function board(l){const h=62+l.length*58;pill(270,628,540,h,'#2b0f2eee',26);txt(
 function draw(){c.fillStyle='#ff5a4d';c.fillRect(0,0,1080,1920);
  c.fillStyle='#ff6f5c';for(let i=0;i<12;i++){const a=i*TAU/12+now*.03;c.beginPath();c.moveTo(CX,CY);c.arc(CX,CY,1500,a,a+TAU/24);c.fill()}
  for(const m of meshes.values())m.used=false;const L=[];
- if(state==='lobby'){const l=[...ready].slice(-7).map(k=>roster.get(k));l.forEach((p,i)=>{const a=Math.PI/2+((l.length-1)/2-i)*.42;L.push([p,put('l'+p.id,p,CX+Math.cos(a)*R*.7,CY+Math.sin(a)*R*.7,66,now*14),0])})}
+ if(state==='lobby'){const l=[...ready].slice(-7).map(k=>roster.get(k));l.forEach((p,i)=>{const a=Math.PI/2+((l.length-1)/2-i)*.42;L.push([p,put('l'+p.id,p,CX+Math.cos(a)*R*.7,CY+Math.sin(a)*R*.7,82,now*14),0])})}
  if(state==='play')for(const b of [...tops].sort((a,b)=>a.y-b.y))L.push([b,put(b.id,b,b.x,b.y,b.r,b.rot,{wob:b.spin<.35?(.35-b.spin)*.9:.03}),1]);
  for(const b of out){const q=now-b.ko,f=b.spin<=0;L.push([b,put(b.id,b,b.x,b.y,b.r*cl((f?1.1-q:.6-q)*4,.01,1),b.rot,f?{tx:Math.min(1.2,q*4),up:.1}:{tx:q*5,up:q*5-q*q*6}),2])}
- let W=null;if(state==='win'){const z=cl((7-timer)*2.5,.15,1);W=put('win'+winner.id,winner,CX,CY+20,350*z,now*5,{tx:.42+Math.sin(now*2)*.04,up:.35})}
+ let W=null;if(state==='win'){const z=cl((7-timer)*2.5,.15,1);W=put('win'+winner.id,winner,CX,CY+20,450*z,now*5,{tx:.42+Math.sin(now*2)*.04,up:.35})}
  for(const[k,m]of meshes)if(!m.used)drop(k);
  init3d.rim.color.set(turbo>0&&now%.3<.15?'#ffa810':'#ffffff');
  place();for(const o of BUMP){const X=(o.x-CX)/100,Z=(o.y-CY)/100,h=cl(1-(now-o.hit)*5,0,1);o.g.position.set(X,bowl(o.d/100)-.04,Z);o.g.scale.set(1+h*.2,1-h*.2,1+h*.2);o.m.emissive.setScalar(h*.35)}
