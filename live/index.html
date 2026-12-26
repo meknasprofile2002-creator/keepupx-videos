@@ -60,7 +60,7 @@ function gift(id,name,url,label,coins,n){id=String(id);const p=known(id,name,url
  p.coins+=cl(coins||1,1,1e5)*cl(Math.floor(n)||1,1,1e4);p.lv=Math.min(10,1+Math.floor(Math.log2(1+p.coins)));
  let k=/rose/i.test(label)?0:[...String(label)].reduce((a,x)=>(a*31+x.codePointAt(0))%9973,7)%NAMES.length;if(NAMES[k]===p.shape)k=(k+1)%NAMES.length;p.shape=NAMES[k];
  const h=k===0?345:(nc++*137.5)%360;p.col=`hsl(${h}, 85%, 52%)`;p.col2=`hsl(${(h+any([60,120,180,240]))%360}, 90%, 64%)`;p.deco=1+Math.floor(Math.random()*3);
- const t=state==='play'&&tops.find(t=>t.id===id);p.left=KEEP;p.used=!!t;if(!t)enter(id,name,url);/* pas en jeu : inscrite au prochain combat, les manches comptent a partir de la */if(t){t.left=KEEP;Object.assign(t,{shape:p.shape,lv:p.lv,col:p.col,col2:p.col2,deco:p.deco});t.spin=Math.min(1,t.spin+.3);burst(t.x,t.y,24,500,[p.col,p.col2,'#fff'],9)}
+ const t=state==='play'&&tops.find(t=>t.id===id);p.left=KEEP;p.used=!!t;if(!t)enter(id,name,url);/* pas en jeu : inscrite au prochain combat, les manches comptent a partir de la */if(t){t.left=KEEP;t.saves=SAVES;Object.assign(t,{shape:p.shape,lv:p.lv,col:p.col,col2:p.col2,deco:p.deco});t.spin=Math.min(1,t.spin+.3);burst(t.x,t.y,24,500,[p.col,p.col2,'#fff'],9)}
  if(msgs.length<8)msgs.push({p,t:p.name+': level '+p.lv+' for '+KEEP+' battles!',a:0});beep(520,.3)}
 function known(id,name,url){touch(id);let p=roster.get(id);if(!p){p=player(id,clean(name),url);roster.set(id,p);
   if(roster.size>500)for(const[k,q]of roster)if(k!==id&&!ready.has(k)&&!q.left){roster.delete(k);break}}
@@ -74,7 +74,7 @@ function like(n){likes+=cl(Math.floor(n)||0,0,1000);while(likes>=goal){likes-=go
 
 function start(){const ids=[...ready].slice(0,MAX),l=ids.map(k=>roster.get(k));for(const k of ids)ready.delete(k);for(const p of l)p.used=p.left>0;for(let i=1;l.length<FILL;i++)l.push(player('bot'+i,'Bot '+i,'',true));
  const r=cl(226/Math.sqrt(l.length),50,90);
- tops=l.sort(()=>Math.random()-.5).map((p,i)=>{const a=i*2.4,d=R*.78*Math.sqrt((i+.5)/l.length);return{...p,r:r*(1+.03*(p.lv-1)),x:CX+Math.cos(a)*d,y:CY+Math.sin(a)*d,vx:Math.cos(a*7)*450,vy:Math.sin(a*7)*450,spin:1,rot:Math.random()*6}});
+ tops=l.sort(()=>Math.random()-.5).map((p,i)=>{const a=i*2.4,d=R*.78*Math.sqrt((i+.5)/l.length);return{...p,saves:p.left>0?SAVES:0,r:r*(1+.02*(p.lv-1)),x:CX+Math.cos(a)*d,y:CY+Math.sin(a)*d,vx:Math.cos(a*7)*450,vy:Math.sin(a*7)*450,spin:1,rot:Math.random()*6}});
  out=[];winner=null;state='play';began=now;crowd=Math.min(1,6/tops.length)}/* crowd : moins d'usure par choc quand l'arene est pleine */
 function burst(x,y,n,v,cols,s){for(let i=0;i<n&&bits.length<400;i++){const a=Math.random()*TAU,q=v*(.3+Math.random());bits.push({x,y,h:Math.random(),vx:Math.cos(a)*q,vy:Math.sin(a)*q,c:cols[i%cols.length],a:0,l:s>9?2:.35,s:s*(.6+Math.random())})}}
 function win(b){wear();winner=b;state='win';timer=7;if(!b.bot){const w=wins.get(b.id)||{id:b.id,n:0};w.n++;w.name=b.name;w.t=Date.now();w.img=b.img||w.img;w.col=b.col;wins.set(b.id,w);saveWins()}
@@ -93,13 +93,16 @@ function saveWins(){if(wins.size>500)wins=new Map(everyone().slice(0,100).map(w=
 try{const l=JSON.parse(localStorage.getItem('spin-wins')||'[]');if(Array.isArray(l)&&l.length&&Date.now()-Math.max(...l.map(w=>+w.t||0))<432e5)for(const w of l)if(w&&w.id&&+w.n>0)wins.set(w.id,{id:w.id,n:+w.n,name:clean(w.name),t:+w.t,col:String(w.col),img:photo(w.url)})}catch{}
 const dA=(a,b)=>Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));
 function ko(b){if(tops.length<2)return;tops.splice(tops.indexOf(b),1);b.ko=now;out.push(b);beep(180,.25)}
+// cadeau : boucliers a chaque combat (un bouclier evite une elimination) et un peu plus de resistance par niveau
+const SAVES=1,GRIP=6,tough=b=>1+.05*(b.lv-1);
+function saved(b){if(!(b.saves>0))return false;b.saves--;b.spin=Math.max(b.spin,.3);b.flash=now;burst(b.x,b.y,16,480,['#5ff0ff','#fff'],8);beep(1200,.2);return true}
 function phys(dt){const f=turbo>0?1.6:1,sw=Math.sin(now*1.3)*.9;place();
  for(const b of tops){const x=b.x-CX,y=b.y-CY;b.vx+=(-x*2.8-y*sw)*f*dt;b.vy+=(-y*2.8+x*sw)*f*dt;const s=Math.hypot(b.vx,b.vy)||1,t=cl(s,260,1100*f);b.vx*=t/s;b.vy*=t/s;b.x+=b.vx*dt;b.y+=b.vy*dt;b.spin-=WEAR*f*(now-began>60?4:1)*dt;b.rot+=(6+22*b.spin)*dt}
  for(let i=0;i<tops.length;i++)for(let j=i+1;j<tops.length;j++){const a=tops[i],b=tops[j],x=b.x-a.x,y=b.y-a.y,d=Math.hypot(x,y)||.01,o=a.r+b.r-d;if(o<=0)continue;const nx=x/d,ny=y/d;a.x-=nx*o/2;a.y-=ny*o/2;b.x+=nx*o/2;b.y+=ny*o/2;
-  const v=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;if(v<0){const k=-v+90;a.vx-=nx*k;a.vy-=ny*k;b.vx+=nx*k;b.vy+=ny*k;const h=Math.min(1,-v/900);a.spin-=h*DMG*crowd*Math.random()/(1+.2*(a.lv-1));b.spin-=h*DMG*crowd*Math.random()/(1+.2*(b.lv-1));if(h>.12){burst(a.x+nx*a.r,a.y+ny*a.r,Math.ceil(h*10),420,['#fff','#ffd23f'],7);beep(900+Math.random()*500,.05)}}}
- for(const b of [...tops]){const x=b.x-CX,y=b.y-CY,d=Math.hypot(x,y);if(b.spin<=0){ko(b);continue}if(d<R-b.r)continue;const an=Math.atan2(y,x),nx=x/d,ny=y/d,v=b.vx*nx+b.vy*ny;
+  const v=(b.vx-a.vx)*nx+(b.vy-a.vy)*ny;if(v<0){const k=-v+90;a.vx-=nx*k;a.vy-=ny*k;b.vx+=nx*k;b.vy+=ny*k;const h=Math.min(1,-v/900);a.spin-=h*DMG*crowd*Math.random()/tough(a);b.spin-=h*DMG*crowd*Math.random()/tough(b);if(h>.12){burst(a.x+nx*a.r,a.y+ny*a.r,Math.ceil(h*10),420,['#fff','#ffd23f'],7);beep(900+Math.random()*500,.05)}}}
+ for(const b of [...tops]){const x=b.x-CX,y=b.y-CY,d=Math.hypot(x,y);if(b.spin<=0&&!saved(b)){ko(b);continue}if(d<R-b.r)continue;const an=Math.atan2(y,x),nx=x/d,ny=y/d,v=b.vx*nx+b.vy*ny;
   // une poche : on sort seulement si on arrive vite
-  if(PK.some(k=>dA(an,k)<PW)&&now-began>6&&v>EJ+25*b.lv&&tops.length>1){b.vx=nx*900;b.vy=ny*900;ko(b);continue}
+  if(PK.some(k=>dA(an,k)<PW)&&now-began>6&&v>EJ+GRIP*b.lv&&tops.length>1&&!saved(b)){b.vx=nx*900;b.vy=ny*900;ko(b);continue}
   b.x=CX+nx*(R-b.r);b.y=CY+ny*(R-b.r);if(v>0){b.vx-=1.8*v*nx;b.vy-=1.8*v*ny;b.spin-=.004}}
  for(const b of tops)for(const o of BUMP){const x=b.x-o.x,y=b.y-o.y,d=Math.hypot(x,y)||.01,q=b.r+o.r-d;if(q<=0)continue;const nx=x/d,ny=y/d,v=b.vx*nx+b.vy*ny;b.x+=nx*q;b.y+=ny*q;
   if(v<0){const k=-1.9*v+120,t=(Math.random()-.5)*.9;b.vx+=nx*k;b.vy+=ny*k;const X=b.vx;b.vx=X*Math.cos(t)-b.vy*Math.sin(t);b.vy=X*Math.sin(t)+b.vy*Math.cos(t);if(now-o.hit>.15){o.hit=now;beep(420,.06)}}}
@@ -141,9 +144,10 @@ function build(p){const g=new THREE.Group(),tilt=new THREE.Group(),spin=new THRE
  const m1=mat(p.col),m2=mat(p.col2),k=p.lv>=7?'#ffc21a':p.lv>=4?'#ff9ccf':'#c4cddd',m3=steel[k]=steel[k]||mat(k,.55,.3);
  spin.add(mesh(GEO.tip,m3,.21));spin.add(mesh(geo(p.shape),m1,.38));const u=mesh(geo(p.shape),m2,.58);u.scale.set(.8,.6,.8);u.rotation.y=.5;spin.add(u);spin.add(mesh(GEO.cap,m3,.76));
  if(p.deco)for(let i=0;i<p.deco*3;i++){const a=i*TAU/(p.deco*3),o=mesh(GEO.stud,m3,.74);o.position.x=Math.cos(a)*.68;o.position.z=Math.sin(a)*.68;spin.add(o)}
- tilt.add(spin);g.add(tilt);scene.add(g);return{g,tilt,spin,mats:[m1,m2],sig:p.shape+p.col+p.lv}}
+ GEO.ring=GEO.ring||new THREE.TorusGeometry(1.12,.06,10,48).rotateX(Math.PI/2);build.sh=build.sh||new THREE.MeshBasicMaterial({color:'#5ff0ff'});const ring=new THREE.Mesh(GEO.ring,build.sh);ring.position.y=.45;tilt.add(ring);
+ tilt.add(spin);g.add(tilt);scene.add(g);return{g,tilt,spin,ring,mats:[m1,m2],sig:p.shape+p.col+p.lv}}
 // place une toupie ; x et y sont ceux du jeu
-function put(key,p,x,y,r,rot,o={}){let m=meshes.get(key);if(m&&m.sig!==p.shape+p.col+p.lv){drop(key);m=null}if(!m)meshes.set(key,m=build(p));m.used=true;m.r=r/100;const X=(x-CX)/100,Z=(y-CY)/100,d=Math.hypot(X,Z);
+function put(key,p,x,y,r,rot,o={}){let m=meshes.get(key);if(m&&m.sig!==p.shape+p.col+p.lv){drop(key);m=null}if(!m)meshes.set(key,m=build(p));m.used=true;m.r=r/100;m.ring.visible=p.saves===undefined?p.left>0:p.saves>0;const X=(x-CX)/100,Z=(y-CY)/100,d=Math.hypot(X,Z);
  m.g.position.set(X,bowl(Math.min(d,S))+(o.up||0),Z);m.g.scale.setScalar(r/100);const w=o.wob||0;m.tilt.rotation.set((o.tx||0)+Math.sin(now*9)*w-Z*.05,0,X*.05+Math.cos(now*9)*w);m.spin.rotation.y=-rot;return m}
 function drop(k){const m=meshes.get(k);scene.remove(m.g);m.mats.forEach(x=>x.dispose());meshes.delete(k)}
 const V=()=>new THREE.Vector3();function px(v){v.project(cam);return[(v.x+1)*GW/2,GY+(1-v.y)*GH/2]}
