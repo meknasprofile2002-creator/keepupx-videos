@@ -16,3 +16,5 @@
 La liaison a ete testee avec des messages simules, pas encore avec un vrai live.
 
 Obstacles : 6 plots contre le mur et 3 plots mobiles au milieu (`BUMP` dans `index.html`). `EJ` regle la difficulte des ejections, donc la duree des combats.
+
+Si rien ne s'affiche en live : touche H, puis lire la ligne "TikFinity" et ouvrir "Diagnostic". Le titre de l'onglet indique aussi l'etat (`OK 12` = connecte, 12 messages).

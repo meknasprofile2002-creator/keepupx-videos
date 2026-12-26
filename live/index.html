@@ -15,13 +15,15 @@ html,body{height:100%;margin:0;background:#ff5a4d;color:#2b0f2e;font:16px/1.4 sy
 #p button,input{font:inherit;min-height:44px;border-radius:10px;border:2px solid #2b0f2e;padding:0 12px;background:#fff;color:#2b0f2e}
 #p button{cursor:pointer;flex:1 1 auto}#p .main{background:#ffd23f;font-weight:700}
 button:focus-visible,input:focus-visible{outline:3px solid #2467ff}
-input{width:110px}p{margin:4px 0}
+input{width:110px}p{margin:4px 0}summary{min-height:44px;padding-top:10px;cursor:pointer}textarea{width:100%;font:13px/1.4 monospace}
 </style></head><body>
 <canvas id="g" width="1080" height="1920" role="img" aria-label="Des toupies se battent dans une arène, la dernière qui tourne gagne"></canvas>
 <button id="open" aria-label="Afficher les réglages"></button>
 <section id="p" aria-label="Réglages">
 <div><button id="hide" class="main">Cacher les réglages</button><button id="snd">Activer le son</button></div>
 <p id="st" role="status">TikFinity : recherche…</p>
+<p id="last"></p>
+<details><summary>Diagnostic (derniers messages reçus)</summary><textarea id="log" readonly rows="6" aria-label="Derniers messages reçus"></textarea></details>
 <p>Essayer (photos de test) :</p>
 <div id="tests"></div>
 <div><label for="goal">Likes pour lancer le turbo</label><input id="goal" type="number" min="10" step="10" value="500"></div>
@@ -64,9 +66,10 @@ function known(id,name,url){let p=roster.get(id);if(!p){p=player(id,clean(name),
   if(roster.size>500)for(const[k,q]of roster)if(k!==id&&!ready.has(k)&&!q.left){roster.delete(k);break}}
  else if(!p.img&&url)p.img=photo(url);return p}
 function enter(id,name,url){id=String(id);const p=known(id,name,url),fresh=!ready.has(id);ready.add(id);if(fresh)beep(660,.12);return p}
-function follow(id,name,url){id=String(id);if(roster.has(id))return;const p=enter(id,name,url);if(msgs.length<8)msgs.push({p,t:p.name+(state==='play'?' joins next battle!':' is in!'),a:0})}
+const hello=p=>{if(msgs.length<8)msgs.push({p,t:p.name+(state==='play'?' joins next battle!':' is in!'),a:0})};
+function follow(id,name,url){id=String(id);if(roster.has(id)&&ready.has(id))return 'déjà inscrit';hello(enter(id,name,url));return 'inscrit'}
 // commentaire : n'importe quel texte inscrit la toupie. Refuse seulement si TikFinity precise que la personne n'est pas abonnee.
-function comment(id,name,url,text,stranger){if(!String(text||'').trim())return;if(stranger&&!roster.has(String(id))){if(msgs.length<2)msgs.push({t:clean(name)+': follow to play!',a:0});return}enter(id,name,url)}
+function comment(id,name,url,text,stranger){if(!String(text||'').trim())return 'vide';id=String(id);if(stranger&&!roster.has(String(id))){if(msgs.length<2)msgs.push({t:clean(name)+': follow to play!',a:0});return 'refusé : pas abonné'}if(ready.has(id))return 'déjà inscrit';hello(enter(id,name,url));return 'inscrit'}
 function like(n){likes+=cl(Math.floor(n)||0,0,1000);while(likes>=goal){likes-=goal;turbo=Math.min(20,turbo+8);if(msgs.length<8)msgs.push({t:'LIKES GOAL: TURBO!',a:0})}}
 
 function start(){const ids=[...ready].slice(0,MAX),l=ids.map(k=>roster.get(k));for(const k of ids)ready.delete(k);for(const p of l)p.used=p.left>0;for(let i=1;l.length<FILL;i++)l.push(player('bot'+i,'Bot '+i,'',true));
@@ -167,14 +170,30 @@ try{init3d()}catch(e){gl=null;$('st').insertAdjacentText('beforebegin',"La 3D ne
 let last=0;function loop(t){const d=Math.min(.1,(t-last)/1000||0);last=t;if(gl){step(d);draw()}requestAnimationFrame(loop)}requestAnimationFrame(loop);
 
 // ---- TikFinity (application sur le meme ordinateur) ----
-function receive(raw){let m;try{m=JSON.parse(raw)}catch{return}const d=m&&m.data||{},who=d.nickname||d.uniqueId,id=d.uniqueId||d.userId||who;if(!id&&m.event!=='like')return;
- if(m.event==='follow')follow(id,who,d.profilePictureUrl);
- else if(m.event==='gift'){if(+d.giftType===1&&!d.repeatEnd)return;/* serie en cours : comptee a la fin */gift(id,who,d.profilePictureUrl,d.giftName||'',+d.diamondCount,d.repeatCount)}
- else if(m.event==='chat')comment(id,who,d.profilePictureUrl,String(d.comment||''),d.followRole===0||d.isFollower===false);
- else if(m.event==='like')like(d.likeCount)}
-function connect(){let s;const again=()=>{$('st').textContent="TikFinity : pas connecté (normal pour un essai). Le jeu tourne quand même.";setTimeout(connect,5000)};
- try{s=new WebSocket('ws://localhost:21213/')}catch{return again()}
- s.onopen=()=>$('st').textContent='TikFinity : connecté';s.onmessage=e=>receive(e.data);s.onclose=again}
+// Le format exact n'est pas documente : on accepte plusieurs noms de champs, et le diagnostic montre ce qui arrive.
+const seen={},log=[];let total=0,link=false,lastMsg='';
+const pick=(...v)=>v.find(x=>x!==undefined&&x!==null&&x!=='');
+const pic=(...v)=>{for(let x of v){if(x&&typeof x==='object')x=pick(x.url,x[0],...(x.urls||x.urlList||x.url_list||[]));if(typeof x==='string'&&x)return x}return ''};
+function receive(raw){let m;try{m=JSON.parse(raw)}catch{return}if(Array.isArray(m)){m.forEach(x=>receive(JSON.stringify(x)));return}if(!m||typeof m!=='object')return;
+ const d=m.data&&typeof m.data==='object'?m.data:m,u=d.user&&typeof d.user==='object'?d.user:d;let ev=String(pick(m.event,m.type,m.name,'?')).toLowerCase();
+ if(ev==='social'&&/follow/i.test(d.displayType||d.label||''))ev='follow';if(ev==='comment')ev='chat';
+ const id=pick(u.uniqueId,u.unique_id,u.username,u.userId,u.id,d.uniqueId,d.userId),who=pick(u.nickname,d.nickname,u.uniqueId,id),img=pic(u.profilePictureUrl,d.profilePictureUrl,u.profilePicture,u.avatar,u.avatarThumb);
+ let r='ignoré';
+ if(ev==='like')r='+'+(like(pick(d.likeCount,d.count,1)),pick(d.likeCount,d.count,1))+' likes';
+ else if(!id)r=/^(chat|follow|gift)$/.test(ev)?'pseudo introuvable':'ignoré';
+ else if(ev==='follow')r=follow(id,who,img);
+ else if(ev==='chat')r=comment(id,who,img,String(pick(d.comment,d.text,d.message,'')),pick(u.followRole,d.followRole)===0||pick(u.isFollower,d.isFollower)===false);
+ else if(ev==='gift'){const g=d.gift&&typeof d.gift==='object'?d.gift:d;/* serie en cours : comptee a la fin */if(+pick(d.giftType,g.type,g.gift_type)===1&&!pick(d.repeatEnd,g.repeat_end))r='série en cours';else{gift(id,who,img,pick(d.giftName,g.name,''),+pick(d.diamondCount,g.diamondCount,g.diamond_count,1),pick(d.repeatCount,g.repeat_count,1));r='toupie renforcée'}}
+ total++;seen[ev]=(seen[ev]||0)+1;if(/^(chat|follow|gift)$/.test(ev))lastMsg=`${ev} de ${who||'?'} → ${r}`;
+ // on garde le detail des messages utiles, sans les longues adresses
+ if(ev!=='like'&&ev!=='member'&&ev!=='roomuser'){log.unshift(JSON.stringify(m,(k,v)=>typeof v==='string'&&v.length>60?v.slice(0,30)+'…':v).slice(0,900));log.length=Math.min(log.length,4)}
+ info()}
+function info(){$('st').textContent=!link?"TikFinity : pas connecté. Ouvre l'application TikFinity sur ce PC (le site seul ne suffit pas).":total?`TikFinity : connecté, ${total} messages (${Object.entries(seen).slice(0,8).map(x=>x.join(' ')).join(', ')})`:'TikFinity : connecté, mais aucun message reçu. Relie TikFinity à ton pseudo pendant que le live tourne.';
+ $('last').textContent=lastMsg?'Dernier : '+lastMsg:'Dernier : rien pour le moment';if($('log').value!==log.join('\n\n'))$('log').value=log.join('\n\n');
+ document.title=(link?'OK '+total:'NON CONNECTÉ')+' - Spin battle'}
+let tries=0;function connect(){let s;const again=()=>{link=false;info();setTimeout(connect,4000)};
+ try{s=new WebSocket(tries++%2?'ws://127.0.0.1:21213/':'ws://localhost:21213/')}catch{return again()}
+ s.onopen=()=>{link=true;info()};s.onmessage=e=>receive(e.data);s.onclose=again}
 connect();
 // photos de test dessinees ici, pour essayer sans TikTok
 function fake(n){const k=document.createElement('canvas');k.width=k.height=200;const x=k.getContext('2d'),h=n*67%360;x.fillStyle=`hsl(${h} 80% 70%)`;x.fillRect(0,0,200,200);x.fillStyle=`hsl(${h+180} 55% 35%)`;x.beginPath();x.arc(100,215,80,0,TAU);x.fill();x.fillStyle=['#ffd9b8','#c98a5e','#7a4a2c'][n%3];x.beginPath();x.arc(100,95,48,0,TAU);x.fill();x.fillStyle=INK;x.beginPath();x.arc(100,85,52,Math.PI,TAU);x.fill();return k.toDataURL()}
