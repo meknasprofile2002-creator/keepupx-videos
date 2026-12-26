@@ -25,7 +25,7 @@ input{width:110px}p{margin:4px 0}summary{min-height:44px;padding-top:10px;cursor
 <p id="last"></p>
 <p id="mode"></p>
 <details><summary>Diagnostic (derniers messages reçus)</summary><textarea id="log" readonly rows="6" aria-label="Derniers messages reçus"></textarea></details>
-<div><label for="lang">Voix du commentateur</label><select id="lang"><option value="fr">Français</option><option value="en">Anglais</option><option value="non">Coupée</option></select><select id="voix" aria-label="Choix de la voix"></select><button id="vtest">Tester la voix</button></div>
+<div><label for="lang">Voix du commentateur</label><select id="lang"><option value="en">Anglais</option><option value="fr">Français</option><option value="non">Coupée</option></select><select id="voix" aria-label="Choix de la voix"></select><button id="vtest">Tester la voix</button></div>
 <p id="vst" role="status"></p>
 <p>Essayer (photos de test) :</p>
 <div id="tests"></div>
@@ -68,7 +68,7 @@ const player=(id,name,url,bot)=>({id,name,bot,img:photo(url),...BASE});
 function wear(){for(const p of roster.values())if(p.used){p.used=false;if(--p.left<=0)Object.assign(p,BASE)}}
 // cadeau : la toupie devient plus forte et change toujours de forme
 // ---- commentateur : voix de synthese de l'ordinateur ----
-let lang='fr',talk=[],talking=0,said=-9,fallen=[];const synth=window.speechSynthesis||null;
+let lang='en',talk=[],talking=0,said=-9,fallen=[];const synth=window.speechSynthesis||null;
 const nom=b=>String(b.name).replace(/[^\p{L}\p{N} ]/gu,' ').replace(/\s+/g,' ').trim()||(lang==='fr'?'un joueur':'a player');
 const LINES={
  start:(n)=>[[`C'est parti ! ${n} toupies dans l'arène !`,`Nouveau combat ! ${n} toupies s'affrontent !`,`Et ça tourne ! Qui sera la dernière debout ?`],[`Here we go! ${n} tops in the arena!`,`New battle! ${n} tops are spinning!`,`They're off! Who will be the last one standing?`]],
@@ -301,7 +301,7 @@ let nt=0;const one=()=>{nt++;follow('t'+nt,'Test '+nt,fake(nt))};
 [['+1 abonné',one],['+5 abonnés',()=>{for(let i=0;i<5;i++)one()}],['Rose',()=>{if(!nt)one();gift('t'+nt,'Test '+nt,'','Rose',1,1)}],['Gros cadeau',()=>{if(!nt)one();gift('t'+nt,'Test '+nt,'','Galaxy',1000,1)}],['Tous commentent',()=>{for(const p of roster.values())comment(p.id,p.name,'','1')}],['+100 likes',()=>like(100)],['Voir le turbo',()=>like(goal-likes)],['Lancer maintenant',()=>{if(state!=='play')start()}],['Tout effacer',()=>{ready.clear();roster.clear();wins.clear();saveWins();msgs=[]}],['Effacer le classement',()=>{wins.clear();saveWins()}]].forEach(([n,f])=>{const b=document.createElement('button');b.textContent=n;b.onclick=f;$('tests').append(b)});
 const panel=v=>{$('p').hidden=!v};$('hide').onclick=()=>{panel(false);$('hide').blur()};$('open').onclick=()=>panel(true);
 addEventListener('keydown',e=>{if(e.key.toLowerCase()==='h'&&!e.repeat)panel($('p').hidden)});
-$('lang').onchange=()=>{lang=$('lang').value;talk=[];if(synth)hush();voices();try{localStorage.setItem('spin-lang',lang)}catch{}};try{const l=localStorage.getItem('spin-lang');if(/^(fr|en|non)$/.test(l))$('lang').value=lang=l}catch{}
+$('lang').onchange=()=>{lang=$('lang').value;talk=[];if(synth)hush();voices();try{localStorage.setItem('spin-voix-langue',lang)}catch{}};try{const l=localStorage.getItem('spin-voix-langue');if(/^(fr|en|non)$/.test(l))$('lang').value=lang=l}catch{}
 try{pref=localStorage.getItem('spin-voix')||''}catch{}$('voix').onchange=()=>{pref=$('voix').value;try{localStorage.setItem('spin-voix',pref)}catch{}voices();say(2,'gift','Test')};
 if(synth)synth.onvoiceschanged=voices;voices();$('vtest').onclick=()=>say(2,'gift','Test');
 $('snd').onclick=()=>{try{ac=ac||new AudioContext();ac.resume();on=!on;$('snd').textContent=on?'Couper le son':'Activer le son'}catch{$('snd').textContent='Son indisponible'}};
