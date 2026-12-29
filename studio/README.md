@@ -12,7 +12,7 @@ Besoins : node + playwright (Chromium), ffmpeg, `pip install numpy scipy soundfi
 
 ## Jeux (`seed` = numero de la video, `theme` = 0 a 3, `scene` = bed ou sofa)
 - `{"game":"rhythm","seed":21,"theme":1,"kind":"thumb","hook":["THUMBS","READY?"],"only":"STAY IN BED."}` ; kind : hand, thumb, finger, sh, snap (brow existe mais ne pas l'utiliser). hook : 2 lignes de 10 caracteres max.
-- `{"game":"count","seed":22,"theme":2,"n":[4,10,19]}` ; la derniere reponse n'est pas donnee dans la video.
+- `{"game":"count","seed":22,"theme":2,"n":[4,10,19]}` (ajouter `"move":true` pour que les pouces montent et descendent ; 22 au plus au niveau 3) ; la derniere reponse n'est pas donnee dans la video.
 - `{"game":"code","seed":23,"theme":3,"codes":[[1,0,2],[2,1,2,0],[0,2,0,1,2]]}` ; 0 a 2 = doigts 1 a 3.
 
 - rhythm accepte aussi `"kind":"mix"` (clap a gauche, pouce a droite, jamais ensemble).
@@ -30,3 +30,4 @@ Besoins : node + playwright (Chromium), ffmpeg, `pip install numpy scipy soundfi
 
 - 29/12/2026, jeu « compter les pouces » (kind count) : la prochaine fois, les pouces doivent bouger, monter et descendre, monter et descendre, au lieu de rester fixes. Garder le compte juste et faisable : verifier que chaque pouce a compter reste reconnaissable pendant le mouvement.
 - Constat au 28/12 : « ne melange pas deux gestes » (21 : 62 % a 3 s, « Clap or tap » : 59 %) retient le mieux. S'en inspirer pour les nouvelles videos.
+- La video 23 (pouces qui bougent, spec {"game":"count","seed":23,"theme":1,"n":[5,9,16],"move":true}, reponse du niveau 3 : 16) a ete montree a l'utilisateur le 29/12. Ne la publier qu'apres son accord.
