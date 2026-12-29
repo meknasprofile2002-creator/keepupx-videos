@@ -25,3 +25,8 @@ Besoins : node + playwright (Chromium), ffmpeg, `pip install numpy scipy soundfi
 - Repere a battre : 62 % encore la a 3 s (Clap or tap).
 
 `journal.json` liste les videos creees et publiees.
+
+## Demandes de l'utilisateur pour les prochaines videos
+
+- 29/12/2026, jeu « compter les pouces » (kind count) : la prochaine fois, les pouces doivent bouger, monter et descendre, monter et descendre, au lieu de rester fixes. Garder le compte juste et faisable : verifier que chaque pouce a compter reste reconnaissable pendant le mouvement.
+- Constat au 28/12 : « ne melange pas deux gestes » (21 : 62 % a 3 s, « Clap or tap » : 59 %) retient le mieux. S'en inspirer pour les nouvelles videos.
