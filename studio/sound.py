@@ -66,6 +66,8 @@ else:
             put(boom(),l['s'],.55);put(whoosh(.35),l['s']-.35,.25);end=l['rev'] or l['e'];a=l['s'];i=0
             while a<end-.05:
                 left=(end-a)/(end-l['s']);put(snap() if i%2 else wood(520),a,.24+.2*(1-left));put(stomp(),a,.35)if i%2==0 else None;a+=.5 if left>.45 else .25;i+=1
+            if D.get('pop') and l['rev']:
+                for x in l['pop']: put(wood(880),x[0],.3)
             if l['rev']:
                 for k in range(l['n']): put(wood(760),l['rev']+(k+1)*.05,.2)
                 put(clap(),l['rev'],.5);put(boom(),l['rev'],.4)

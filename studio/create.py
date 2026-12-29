@@ -24,8 +24,14 @@ if g=='rhythm':
     D.update(out=18.5,end=21);T=(0,.75,1.8,3,7,13,17,20)
 elif g=='count':
     n=S['n'];assert 2<=n[0]<=8 and 4<=n[1]<=13 and 10<=n[2]<=24,'n : [2-8, 4-13, 10-24]'
-    mv=bool(S.get('move'));assert not mv or n[2]<=22,'move : 22 pouces au plus au niveau 3'
-    D.update(move=mv,out=15,end=18,lv=[dict(s=.9,rev=4,e=4.9,c=3,r=3,n=n[0]),dict(s=4.9,rev=8.5,e=9.5,c=4,r=4,n=n[1]),dict(s=9.5,rev=None,e=15,c=5,r=5 if mv else 6,n=n[2])]);T=(0,.7,2,4.7,7,12,17)
+    pop=bool(S.get('pop'))
+    if pop: assert n[0]<=6 and n[1]<=10 and n[2]<=18,'pop : [2-6, 4-10, 10-18]'
+    D.update(pop=pop,out=15,end=18,lv=[dict(s=.9,rev=4,e=4.9,c=3,r=3,n=n[0]),dict(s=4.9,rev=8.5,e=9.5,c=4,r=4,n=n[1]),dict(s=9.5,rev=None,e=15,c=5,r=6,n=n[2])]);T=(0,.7,2,4.7,7,12,17)
+    if pop:
+        for l,(cc,rr,d) in zip(D['lv'],((2,2,.26),(3,3,.22),(4,4,.2))):
+            a=l['s']+.35;b=(l['rev'] or l['e'])-.55;w=(b-a)/(l['n']-1);l.update(c=cc,r=rr,pop=[]);free=[0]*(cc*rr)
+            for q in range(l['n']):
+                x=round((a+q*w+(R.uniform(-.2,.2)*w if 0<q<l['n']-1 else 0))*60)/60;h=R.choice([j for j in range(cc*rr) if free[j]<=x and not(l['pop'] and l['pop'][-1][1]==j)]);l['pop'].append([x,h,d]);free[h]=x+d+.18+.14
 elif g=='code':
     C=S['codes'];assert [len(c) for c in C]==[3,4,5] and all(x in(0,1,2) for c in C for x in c) and all(a!=b for c in C for a,b in zip(c,c[1:])),'codes : longueurs 3,4,5 ; valeurs 0-2 ; jamais deux fois de suite le meme doigt'
     t=.9;B=.55;LV=[]
