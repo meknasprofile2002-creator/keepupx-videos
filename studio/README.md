@@ -30,4 +30,4 @@ Besoins : node + playwright (Chromium), ffmpeg, `pip install numpy scipy soundfi
 
 - 29/12/2026, jeu « compter les pouces » : tous les POUCES se levent et se replient EN MEME TEMPS (mains fixes, geste filme par l'utilisateur), et on cherche combien de mains levent le pouce : option "sync".
 - Constat au 28/12 : « ne melange pas deux gestes » (21 : 62 % a 3 s, « Clap or tap » : 59 %) retient le mieux. S'en inspirer pour les nouvelles videos.
-- Video 23 = spec {"game":"count","seed":23,"theme":1,"n":[5,9,17],"sync":true} (reponse du niveau 3 : 17), a montrer a l'utilisateur. Refuses : mains entieres qui bougent, pouces l'un apres l'autre. Ne la publier qu'apres son accord.
+- Video 23 = spec {"game":"count","seed":23,"theme":1,"n":[5,9,17],"sync":true} (reponse du niveau 3 : 17), acceptee le 29/12 pour la publication de 20h11. Refuses : mains entieres qui bougent, pouces l'un apres l'autre.
