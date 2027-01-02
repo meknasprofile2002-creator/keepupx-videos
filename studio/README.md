@@ -32,3 +32,4 @@ Besoins : node + playwright (Chromium), ffmpeg, `pip install numpy scipy soundfi
 - Constat au 28/12 : « ne melange pas deux gestes » (21 : 62 % a 3 s, « Clap or tap » : 59 %) retient le mieux. S'en inspirer pour les nouvelles videos.
 - Video 23 = spec {"game":"count","seed":23,"theme":1,"n":[5,9,17],"sync":true} (reponse du niveau 3 : 17), acceptee le 29/12 pour la publication de 20h11. Refuses : mains entieres qui bougent, pouces l'un apres l'autre.
 - Constat au 02/01/2027 : « Clap or thumb » (21) 7375 vues, 53 % a 3 s ; pouces ensemble (23) 7406 vues, 35 % a 3 s ; les autres 250 a 3000. Refaire ces deux formats en priorite. 11 abonnes : renforcer l'invitation a s'abonner.
+- 02/01/2027 : chaque video finit par l'invitation commune `cta` (LIKE IF YOU TRIED / FOLLOW TO SEE THE NEXT GAME), et la legende la reprend en quelques mots. Demande de l'utilisateur, a garder.
